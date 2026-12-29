@@ -73,7 +73,52 @@ export default function AdminPage() {
   const [siteSettings, setSiteSettings] = useState({});
   const [newProd, setNewProd] = useState({ name: '', category_id: '', price: '', stock_qty: 10, low_stock_threshold: 5, description: '', image: '/images/fancy-store.jpg' });
   const [editingProd, setEditingProd] = useState(null);
+  const [rowDrafts, setRowDrafts] = useState({});
+  const [savingRowId, setSavingRowId] = useState('');
   const [uploadingImg, setUploadingImg] = useState(false);
+
+  function getRowDraft(p) {
+    return rowDrafts[p.id] || {
+      price: String(p.price ?? 0),
+      stock_qty: String(p.stock_qty ?? 0),
+      low_stock_threshold: String(p.low_stock_threshold ?? 5),
+      stock_status: p.stock_status || 'In Stock',
+    };
+  }
+
+  function updateRowDraft(p, field, value) {
+    setRowDrafts((prev) => ({
+      ...prev,
+      [p.id]: { ...getRowDraft(p), [field]: value },
+    }));
+  }
+
+  async function saveRowChanges(p) {
+    const draft = getRowDraft(p);
+    setSavingRowId(p.id);
+    try {
+      await apiRequest(`/api/admin/products/${p.id}`, {
+        method: 'PUT',
+        body: {
+          price: Number(draft.price),
+          stock_qty: Number(draft.stock_qty),
+          low_stock_threshold: Number(draft.low_stock_threshold),
+          stock_status: draft.stock_status,
+        },
+      });
+      setRowDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[p.id];
+        return copy;
+      });
+      notify(`Saved "${p.name}" (₹${draft.price})`);
+      load(tab);
+    } catch (err) {
+      notify(err.message, 'error');
+    } finally {
+      setSavingRowId('');
+    }
+  }
 
   async function handleProdImageUpload(file, onDone) {
     if (!file) return;
@@ -492,7 +537,16 @@ export default function AdminPage() {
               <table className="data-table">
                 <thead><tr><th>Image</th><th>Product</th><th>Price</th><th>Stock Qty</th><th>Low Threshold</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody>
-                  {products.map((p) => (
+                  {products.map((p) => {
+                    const draft = getRowDraft(p);
+                    const isDirty = Boolean(rowDrafts[p.id]) && (
+                      Number(draft.price) !== Number(p.price) ||
+                      Number(draft.stock_qty) !== Number(p.stock_qty) ||
+                      Number(draft.low_stock_threshold) !== Number(p.low_stock_threshold) ||
+                      draft.stock_status !== p.stock_status
+                    );
+                    const isSaving = savingRowId === p.id;
+                    return (
                     <tr key={p.id}>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -520,63 +574,53 @@ export default function AdminPage() {
                         <input
                           className="input"
                           type="number"
-                          style={{ width: 92, padding: '5px 8px' }}
-                          defaultValue={p.price}
-                          onBlur={async (e) => {
-                            const val = Number(e.target.value);
-                            if (val !== Number(p.price)) {
-                              await apiRequest(`/api/admin/products/${p.id}`, { method: 'PUT', body: { price: val } });
-                              notify('Price updated');
-                              load(tab);
-                            }
-                          }}
+                          style={{ width: 96, padding: '6px 8px' }}
+                          value={draft.price}
+                          onChange={(e) => updateRowDraft(p, 'price', e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') saveRowChanges(p); }}
                         />
                       </td>
                       <td>
                         <input
                           className="input"
                           type="number"
-                          style={{ width: 80, padding: '5px 8px' }}
-                          defaultValue={p.stock_qty}
-                          onBlur={async (e) => {
-                            await apiRequest(`/api/admin/products/${p.id}`, { method: 'PUT', body: { stock_qty: Number(e.target.value) } });
-                            notify('Stock updated');
-                            load(tab);
-                          }}
+                          style={{ width: 82, padding: '6px 8px' }}
+                          value={draft.stock_qty}
+                          onChange={(e) => updateRowDraft(p, 'stock_qty', e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') saveRowChanges(p); }}
                         />
                       </td>
                       <td>
                         <input
                           className="input"
                           type="number"
-                          style={{ width: 76, padding: '5px 8px' }}
-                          defaultValue={p.low_stock_threshold}
-                          onBlur={async (e) => {
-                            const val = Number(e.target.value);
-                            if (val !== Number(p.low_stock_threshold)) {
-                              await apiRequest(`/api/admin/products/${p.id}`, { method: 'PUT', body: { low_stock_threshold: val } });
-                              notify('Threshold updated');
-                              load(tab);
-                            }
-                          }}
+                          style={{ width: 78, padding: '6px 8px' }}
+                          value={draft.low_stock_threshold}
+                          onChange={(e) => updateRowDraft(p, 'low_stock_threshold', e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') saveRowChanges(p); }}
                         />
                       </td>
                       <td>
                         <select
                           className="select"
-                          style={{ padding: '5px 8px', fontSize: '0.8rem', minWidth: 122 }}
-                          value={p.stock_status}
-                          onChange={async (e) => {
-                            await apiRequest(`/api/admin/products/${p.id}`, { method: 'PUT', body: { stock_status: e.target.value } });
-                            notify('Status updated');
-                            load(tab);
-                          }}
+                          style={{ padding: '6px 8px', fontSize: '0.8rem', minWidth: 122 }}
+                          value={draft.stock_status}
+                          onChange={(e) => updateRowDraft(p, 'stock_status', e.target.value)}
                         >
                           {['In Stock', 'Low Stock', 'Out of Stock', 'Made to Order'].map((s) => <option key={s} value={s}>{s}</option>)}
                         </select>
                       </td>
                       <td>
-                        <div style={{ display: 'flex', gap: 6 }}>
+                        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                          <button
+                            type="button"
+                            className={`btn btn-sm ${isDirty ? 'btn-primary' : 'btn-outline'}`}
+                            style={{ padding: '6px 12px', opacity: isDirty || isSaving ? 1 : 0.7 }}
+                            disabled={isSaving}
+                            onClick={() => saveRowChanges(p)}
+                          >
+                            {isSaving ? 'Saving...' : 'Save'}
+                          </button>
                           <button
                             type="button"
                             className="btn btn-outline btn-sm"
@@ -594,7 +638,8 @@ export default function AdminPage() {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
