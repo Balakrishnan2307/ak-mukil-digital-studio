@@ -33,6 +33,28 @@ function extractPincode(address) {
   return match ? match[0] : '621213'; // fallback Trichy area pincode
 }
 
+let cachedPickupLocation = null;
+
+async function resolvePickupLocation(token) {
+  if (cachedPickupLocation) return cachedPickupLocation;
+  try {
+    const res = await fetch(`${BASE_URL}/settings/company/pickup`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json();
+    const list = data?.data?.shipping_address || [];
+    if (list.length > 0) {
+      const exact = list.find((a) => a.pickup_location === SHIPROCKET_PICKUP_LOCATION);
+      const chosen = exact ? exact.pickup_location : list[0].pickup_location;
+      if (chosen) {
+        cachedPickupLocation = chosen;
+        return chosen;
+      }
+    }
+  } catch { /* fallback below */ }
+  return SHIPROCKET_PICKUP_LOCATION || 'work';
+}
+
 async function createShipment(order, items) {
   if (!isConfigured()) {
     // Safe Demo Mode so the shop owner can preview the workflow before adding Shiprocket API User keys
@@ -49,6 +71,7 @@ async function createShipment(order, items) {
   }
 
   const token = await getToken();
+  const pickupLocation = await resolvePickupLocation(token);
   const [firstName, ...rest] = String(order.customer_name || 'Customer').trim().split(/\s+/);
   const lastName = rest.join(' ') || '.';
   const cleanPhone = String(order.phone || '').replace(/\D/g, '').slice(-10) || '9999999999';
@@ -58,7 +81,7 @@ async function createShipment(order, items) {
   const payload = {
     order_id: order.order_code,
     order_date: nowDate,
-    pickup_location: SHIPROCKET_PICKUP_LOCATION || 'Primary',
+    pickup_location: pickupLocation,
     billing_customer_name: firstName,
     billing_last_name: lastName,
     billing_address: order.address || 'Sirugambur, Tiruchirappalli',
@@ -92,8 +115,9 @@ async function createShipment(order, items) {
     body: JSON.stringify(payload),
   });
   const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.message || 'Shiprocket order creation failed.');
+  if (!res.ok || !data.order_id) {
+    const errDetails = data.errors ? ` (${JSON.stringify(data.errors)})` : '';
+    throw new Error(`${data.message || 'Shiprocket order creation failed.'}${errDetails}`);
   }
 
   return {
