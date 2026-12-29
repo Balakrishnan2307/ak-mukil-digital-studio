@@ -7,8 +7,16 @@ import { apiRequest, formatINR } from '../lib/api';
 export default function CheckoutPage() {
   const { cart, cartSubtotal, clearCart, settings, user, notify } = useApp();
   const [form, setForm] = useState({
-    customer_name: user?.name || '', phone: user?.phone || '', email: user?.email || '',
-    delivery_type: 'Local Pickup', address: user?.address || '', notes: '', payment_method: 'razorpay',
+    customer_name: user?.name || '',
+    phone: user?.phone || '',
+    email: user?.email || '',
+    delivery_type: 'Delivery',
+    address: user?.address || '',
+    city: 'Tiruchirappalli',
+    state: 'Tamil Nadu',
+    pincode: '',
+    notes: '',
+    payment_method: 'razorpay',
   });
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -44,10 +52,14 @@ export default function CheckoutPage() {
     setErr('');
     setSubmitting(true);
     try {
+      const fullAddress = form.address.trim()
+        ? [form.address.trim(), form.city.trim(), form.state.trim()].filter(Boolean).join(', ') + (form.pincode.trim() ? ` - ${form.pincode.trim()}` : '')
+        : '';
       const res = await apiRequest('/api/orders', {
         method: 'POST',
         body: {
           ...form,
+          address: fullAddress,
           coupon_code: appliedCoupon || '',
           items: cart.map((i) => ({ product_id: i.product_id, quantity: i.quantity, customisation: i.customisation, attachment_path: i.attachment_path })),
         },
@@ -150,14 +162,56 @@ export default function CheckoutPage() {
                   <div className="form-field full">
                     <label>Delivery / Service Option</label>
                     <select className="select" value={form.delivery_type} onChange={(e) => setForm({ ...form, delivery_type: e.target.value })}>
+                      <option value="Delivery">Home / Shop Delivery (Courier via Shiprocket)</option>
                       <option value="Local Pickup">Local Pickup — Free (Trichy Sirugambur Studio)</option>
-                      <option value="Delivery">Home / Shop Delivery</option>
                       <option value="Service at Venue">Service at Venue (Makeup Bookings)</option>
                     </select>
                   </div>
-                  {(form.delivery_type === 'Delivery' || form.delivery_type === 'Service at Venue') && (
-                    <div className="form-field full"><label>Address / Venue *</label><textarea className="textarea" required value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
-                  )}
+                  <div className="form-field full">
+                    <label>
+                      {form.delivery_type === 'Service at Venue' ? 'Venue Address *' : form.delivery_type === 'Delivery' ? 'Shipping Address (Door No, Street, Landmark) *' : 'Address (Optional for Local Pickup)'}
+                    </label>
+                    <textarea
+                      className="textarea"
+                      required={form.delivery_type !== 'Local Pickup'}
+                      placeholder="e.g. No. 12, Main Road, Near Bus Stop, Sirugambur"
+                      value={form.address}
+                      onChange={(e) => setForm({ ...form, address: e.target.value })}
+                    />
+                  </div>
+                  <div className="form-field">
+                    <label>City {form.delivery_type === 'Delivery' ? '*' : ''}</label>
+                    <input
+                      className="input"
+                      required={form.delivery_type === 'Delivery'}
+                      placeholder="e.g. Tiruchirappalli"
+                      value={form.city}
+                      onChange={(e) => setForm({ ...form, city: e.target.value })}
+                    />
+                  </div>
+                  <div className="form-field">
+                    <label>Pincode (6 digits) {form.delivery_type === 'Delivery' ? '*' : ''}</label>
+                    <input
+                      className="input"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="\d{6}"
+                      maxLength={6}
+                      required={form.delivery_type === 'Delivery'}
+                      placeholder="e.g. 621213"
+                      value={form.pincode}
+                      onChange={(e) => setForm({ ...form, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })}
+                    />
+                  </div>
+                  <div className="form-field full">
+                    <label>State</label>
+                    <input
+                      className="input"
+                      placeholder="Tamil Nadu"
+                      value={form.state}
+                      onChange={(e) => setForm({ ...form, state: e.target.value })}
+                    />
+                  </div>
                   <div className="form-field full">
                     <label>Payment Method</label>
                     <select className="select" value={form.payment_method} onChange={(e) => setForm({ ...form, payment_method: e.target.value })}>

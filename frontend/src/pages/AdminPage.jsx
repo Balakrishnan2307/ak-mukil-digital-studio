@@ -301,7 +301,11 @@ export default function AdminPage() {
                   {orders.map((o) => (
                     <tr key={o.id}>
                       <td><strong>{o.order_code}</strong><div style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>{o.delivery_type}</div></td>
-                      <td><strong>{o.customer_name}</strong><div style={{ fontSize: '0.78rem' }}>{o.phone}</div></td>
+                      <td>
+                        <strong>{o.customer_name}</strong>
+                        <div style={{ fontSize: '0.78rem' }}>{o.phone}</div>
+                        {o.address && <div style={{ fontSize: '0.74rem', color: 'var(--muted)', maxWidth: 210, marginTop: 2 }}>{o.address}</div>}
+                      </td>
                       <td><strong>{formatINR(o.total_amount)}</strong></td>
                       <td>
                         <select className="select" style={{ padding: '5px 8px', fontSize: '0.8rem' }} value={o.order_status} onChange={async (e) => { await apiRequest(`/api/admin/orders/${o.id}`, { method: 'PATCH', body: { order_status: e.target.value } }); notify('Updated'); load('orders'); }}>
