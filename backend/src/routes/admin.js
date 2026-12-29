@@ -1,0 +1,227 @@
+const express = require('express');
+const { User, Category, Product, Order, Payment, Enquiry, Setting, AuditLog } = require('../models');
+const { requireAuth, requireRole, hashPassword } = require('../auth');
+const { handleUpload } = require('../upload');
+const { logAudit } = require('../db');
+const shiprocket = require('../shiprocket');
+
+const router = express.Router();
+router.use(requireAuth, requireRole('admin', 'staff'));
+
+const slugify = (s) => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `item-${Date.now()}`;
+
+router.get('/reports', async (_req, res) => {
+  const paidAgg = await Order.aggregate([
+    { $match: { payment_status: 'Paid' } },
+    { $group: { _id: null, total: { $sum: '$total_amount' } } },
+  ]);
+  const totalSales = paidAgg[0]?.total || 0;
+  const totalOrders = await Order.countDocuments();
+  const processingOrders = await Order.countDocuments({ order_status: 'Processing' });
+  const newEnquiries = await Enquiry.countDocuments({ status: 'New' });
+  const totalCustomers = await User.countDocuments({ role: 'customer' });
+
+  const allStockProds = await Product.find({ stock_status: { $ne: 'Made to Order' } }).lean();
+  const lowStockProducts = allStockProds
+    .filter((p) => Number(p.stock_qty) <= Number(p.low_stock_threshold))
+    .map((p) => ({ id: String(p._id), sku: p.sku, name: p.name, stock_qty: p.stock_qty, low_stock_threshold: p.low_stock_threshold, stock_status: p.stock_status }));
+
+  const topProducts = await Order.aggregate([
+    { $unwind: '$items' },
+    { $group: { _id: '$items.item_name', qty_sold: { $sum: '$items.quantity' }, revenue: { $sum: { $multiply: ['$items.quantity', '$items.unit_price'] } } } },
+    { $sort: { qty_sold: -1 } },
+    { $limit: 6 },
+    { $project: { _id: 0, item_name: '$_id', qty_sold: 1, revenue: 1 } },
+  ]);
+
+  res.json({
+    stats: { totalSales, totalOrders, processingOrders, newEnquiries, totalCustomers, lowStockCount: lowStockProducts.length },
+    lowStockProducts,
+    topProducts,
+  });
+});
+
+router.post('/upload', handleUpload('file'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No file uploaded.' });
+  res.status(201).json({ file_path: `/uploads/${req.file.filename}` });
+});
+
+router.get('/products', async (_req, res) => {
+  const rows = await Product.find().populate('category').sort({ created_at: -1 }).lean();
+  res.json(rows.map((p) => ({
+    ...p,
+    id: String(p._id),
+    category_id: p.category ? String(p.category._id) : '',
+    category_name: p.category ? p.category.name : '',
+  })));
+});
+
+router.post('/products', async (req, res) => {
+  const b = req.body;
+  if (!b.name || !b.category_id) return res.status(400).json({ error: 'Name and category are required.' });
+  const stockQty = Number(b.stock_qty ?? 10);
+  const threshold = Number(b.low_stock_threshold ?? 5);
+  const status = b.stock_status || (stockQty === 0 ? 'Out of Stock' : stockQty <= threshold ? 'Low Stock' : 'In Stock');
+  const created = await Product.create({
+    category: b.category_id,
+    sku: b.sku || `SKU-${Date.now().toString().slice(-5)}`,
+    name: String(b.name).trim(),
+    slug: `${slugify(b.name)}-${Date.now().toString().slice(-4)}`,
+    item_type: b.item_type || 'product',
+    short_description: b.short_description || b.description || '',
+    description: b.description || '',
+    price: Number(b.price || 0),
+    stock_qty: stockQty,
+    low_stock_threshold: threshold,
+    stock_status: status,
+    image: b.image || '/images/fancy-store.jpg',
+    featured: Boolean(b.featured),
+    active: true,
+  });
+  await logAudit(req.user, 'CREATE', 'product', b.name);
+  res.status(201).json({ ...created.toObject(), id: String(created._id) });
+});
+
+router.put('/products/:id', async (req, res) => {
+  const p = await Product.findById(req.params.id);
+  if (!p) return res.status(404).json({ error: 'Not found.' });
+  const b = req.body;
+  if (b.name !== undefined) p.name = b.name;
+  if (b.price !== undefined) p.price = Number(b.price);
+  if (b.image !== undefined) p.image = String(b.image);
+  if (b.active !== undefined) p.active = Boolean(b.active);
+  if (b.low_stock_threshold !== undefined) p.low_stock_threshold = Number(b.low_stock_threshold);
+  if (b.stock_qty !== undefined) {
+    p.stock_qty = Number(b.stock_qty);
+    if (p.stock_status !== 'Made to Order') {
+      p.stock_status = p.stock_qty === 0 ? 'Out of Stock' : p.stock_qty <= p.low_stock_threshold ? 'Low Stock' : 'In Stock';
+    }
+  }
+  await p.save();
+  await logAudit(req.user, 'UPDATE', 'product', `${p.name} (qty: ${p.stock_qty})`);
+  res.json({ ...p.toObject(), id: String(p._id) });
+});
+
+router.delete('/products/:id', requireRole('admin'), async (req, res) => {
+  await Product.findByIdAndDelete(req.params.id);
+  await logAudit(req.user, 'DELETE', 'product', req.params.id);
+  res.json({ ok: true });
+});
+
+router.get('/orders', async (_req, res) => {
+  const orders = await Order.find().sort({ created_at: -1 }).lean();
+  res.json(orders.map((o) => ({ ...o, id: String(o._id) })));
+});
+
+router.patch('/orders/:id', async (req, res) => {
+  const o = await Order.findById(req.params.id);
+  if (!o) return res.status(404).json({ error: 'Order not found.' });
+  const b = req.body;
+  if (b.order_status) o.order_status = b.order_status;
+  if (b.production_stage) o.production_stage = b.production_stage;
+  if (b.payment_status) o.payment_status = b.payment_status;
+  if (b.internal_notes !== undefined) o.internal_notes = String(b.internal_notes);
+  await o.save();
+  await logAudit(req.user, 'UPDATE', 'order', `${o.order_code} -> ${o.order_status} / ${o.production_stage}`);
+  res.json({ ...o.toObject(), id: String(o._id) });
+});
+
+router.post('/orders/:id/shiprocket', async (req, res) => {
+  const order = await Order.findById(req.params.id);
+  if (!order) return res.status(404).json({ error: 'Order not found.' });
+  if (order.shiprocket_order_id) {
+    return res.status(400).json({ error: `Already sent to Shiprocket (${order.awb_code || order.shiprocket_order_id}).` });
+  }
+  const overrideAddress = String(req.body?.address || '').trim();
+  if (overrideAddress) {
+    order.address = overrideAddress;
+    await order.save();
+  }
+  if (!String(order.address || '').trim()) {
+    return res.status(400).json({ error: 'Please add billing/shipping address first' });
+  }
+  try {
+    const sr = await shiprocket.createShipment(order, order.items || []);
+    order.shiprocket_order_id = sr.shiprocket_order_id;
+    order.shiprocket_shipment_id = sr.shiprocket_shipment_id;
+    order.awb_code = sr.awb_code;
+    order.courier_name = sr.courier_name;
+    order.tracking_url = sr.tracking_url;
+    order.production_stage = 'Ready';
+    await order.save();
+    await logAudit(req.user, 'SHIP', 'shiprocket', `${order.order_code} -> ${sr.awb_code || sr.shiprocket_order_id} (${sr.mode})`);
+    res.json({ ok: true, ...sr, order: { ...order.toObject(), id: String(order._id) } });
+  } catch (err) {
+    res.status(502).json({ error: err.message || 'Shiprocket failed.' });
+  }
+});
+
+router.get('/enquiries', async (_req, res) => {
+  const rows = await Enquiry.find().sort({ created_at: -1 }).lean();
+  res.json(rows.map((e) => ({ ...e, id: String(e._id) })));
+});
+
+router.patch('/enquiries/:id', async (req, res) => {
+  await Enquiry.findByIdAndUpdate(req.params.id, { status: String(req.body.status || 'Contacted') });
+  res.json({ ok: true });
+});
+
+router.get('/customers', async (_req, res) => {
+  const registeredUsers = await User.find({ role: 'customer' }).sort({ created_at: -1 }).lean();
+  const regAgg = await Order.aggregate([
+    { $match: { user_id: { $ne: null } } },
+    { $group: { _id: '$user_id', count: { $sum: 1 }, spent: { $sum: '$total_amount' } } },
+  ]);
+  const aggMap = Object.fromEntries(regAgg.map((r) => [String(r._id), r]));
+  const registered = registeredUsers.map((u) => ({
+    id: String(u._id),
+    name: u.name, email: u.email, phone: u.phone,
+    order_count: aggMap[String(u._id)]?.count || 0,
+    total_spent: aggMap[String(u._id)]?.spent || 0,
+  }));
+
+  const guests = await Order.aggregate([
+    { $match: { user_id: null } },
+    { $group: { _id: '$phone', name: { $first: '$customer_name' }, phone: { $first: '$phone' }, order_count: { $sum: 1 }, total_spent: { $sum: '$total_amount' } } },
+    { $sort: { total_spent: -1 } },
+  ]);
+  res.json({ registered, guests });
+});
+
+router.get('/payments', async (_req, res) => {
+  const rows = await Payment.find().sort({ created_at: -1 }).lean();
+  res.json(rows.map((p) => ({ ...p, id: String(p._id) })));
+});
+
+router.put('/settings', requireRole('admin'), async (req, res) => {
+  for (const [key, value] of Object.entries(req.body || {})) {
+    await Setting.updateOne({ key: String(key) }, { $set: { value: String(value ?? '') } }, { upsert: true });
+  }
+  await logAudit(req.user, 'UPDATE', 'settings', 'Updated shop settings');
+  const rows = await Setting.find().lean();
+  res.json(Object.fromEntries(rows.map((r) => [r.key, r.value])));
+});
+
+router.get('/staff', requireRole('admin'), async (_req, res) => {
+  const rows = await User.find({ role: { $in: ['admin', 'staff'] } }).sort({ created_at: 1 }).lean();
+  res.json(rows.map((u) => ({ id: String(u._id), name: u.name, email: u.email, role: u.role })));
+});
+
+router.post('/staff', requireRole('admin'), async (req, res) => {
+  const { name, email, password, role } = req.body;
+  if (!name || !email || !password || password.length < 6) return res.status(400).json({ error: 'All fields required (password 6+ chars).' });
+  try {
+    const u = await User.create({ name: name.trim(), email: email.trim().toLowerCase(), password_hash: hashPassword(password), role: role === 'admin' ? 'admin' : 'staff' });
+    await logAudit(req.user, 'CREATE', 'staff', email);
+    res.status(201).json({ id: String(u._id), name: u.name, email: u.email, role: u.role });
+  } catch {
+    res.status(409).json({ error: 'Email already exists.' });
+  }
+});
+
+router.get('/logs', requireRole('admin'), async (_req, res) => {
+  const rows = await AuditLog.find().sort({ created_at: -1 }).limit(50).lean();
+  res.json(rows.map((l) => ({ ...l, id: String(l._id) })));
+});
+
+module.exports = router;
