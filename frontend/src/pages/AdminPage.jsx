@@ -60,6 +60,7 @@ export default function AdminPage() {
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [createForm, setCreateForm] = useState({ name: '', email: '', phone: '', password: '', confirm_password: '' });
   const [pendingInfo, setPendingInfo] = useState(null);
+  const [creatingAdmin, setCreatingAdmin] = useState(false);
   const [loginErr, setLoginErr] = useState('');
   const [reports, setReports] = useState(null);
   const [orders, setOrders] = useState([]);
@@ -202,6 +203,7 @@ export default function AdminPage() {
                     setLoginErr('Passwords do not match.');
                     return;
                   }
+                  setCreatingAdmin(true);
                   try {
                     const res = await apiRequest('/api/auth/setup-admin', {
                       method: 'POST',
@@ -216,6 +218,9 @@ export default function AdminPage() {
                     notify(res.mail_sent ? 'Confirmation email sent!' : 'Confirm link generated!');
                   } catch (er) {
                     setLoginErr(er.message);
+                    notify(er.message, 'error');
+                  } finally {
+                    setCreatingAdmin(false);
                   }
                 }}
                 style={{ display: 'grid', gap: 12 }}
@@ -228,7 +233,9 @@ export default function AdminPage() {
                 <div className="form-field"><label>Phone Number</label><input className="input" placeholder="e.g. 7305738603" value={createForm.phone} onChange={(e) => setCreateForm({ ...createForm, phone: e.target.value })} /></div>
                 <div className="form-field"><label>Password (6+ chars) *</label><PasswordInput required minLength={6} placeholder="Create strong password" value={createForm.password} onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })} /></div>
                 <div className="form-field"><label>Confirm Password *</label><PasswordInput required minLength={6} placeholder="Re-enter password" value={createForm.confirm_password} onChange={(e) => setCreateForm({ ...createForm, confirm_password: e.target.value })} /></div>
-                <button type="submit" className="btn btn-primary">Send Confirmation Email</button>
+                <button type="submit" className="btn btn-primary" disabled={creatingAdmin}>
+                  {creatingAdmin ? 'Sending Confirmation Email...' : 'Send Confirmation Email'}
+                </button>
               </form>
             )}
           </div>

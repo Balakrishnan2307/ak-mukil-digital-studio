@@ -59,7 +59,10 @@ router.post('/setup-admin', async (req, res) => {
     mailResult = await sendAdminConfirmationEmail({ userId, name, email, phone, confirmUrl, expiresAt });
   } catch (err) {
     await PendingAdmin.deleteOne({ token: rawToken });
-    return res.status(502).json({ error: `Could not send confirmation email: ${err.message}` });
+    const msg = /timeout|ETIMEDOUT|ECONNREFUSED|ENETUNREACH/i.test(err.message || '')
+      ? 'Email server timed out on live host (Render Free blocks SMTP port 587/465). Please sign in with your default Admin account and add new Admins under Staff Access, or switch to an HTTPS email API (Brevo/Resend).'
+      : `Could not send confirmation email: ${err.message}`;
+    return res.status(502).json({ error: msg });
   }
 
   await logAudit(null, 'REQUEST_ADMIN', 'pending_admin', `${userId} / ${email} (${mailResult.mode})`);
