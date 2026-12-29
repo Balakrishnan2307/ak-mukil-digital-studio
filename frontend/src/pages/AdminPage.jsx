@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { LayoutDashboard, Package, ShoppingCart, AlertTriangle, Users, CreditCard, ShieldCheck, Settings, LogOut, Plus, Trash2, Inbox, Eye, EyeOff } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, AlertTriangle, Users, CreditCard, ShieldCheck, Settings, LogOut, Plus, Trash2, Inbox, Eye, EyeOff, Pencil, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest, formatINR } from '../lib/api';
 
@@ -71,7 +71,8 @@ export default function AdminPage() {
   const [staff, setStaff] = useState([]);
   const [logs, setLogs] = useState([]);
   const [siteSettings, setSiteSettings] = useState({});
-  const [newProd, setNewProd] = useState({ name: '', sku: '', category_id: '', price: '', stock_qty: 10, low_stock_threshold: 5, description: '', image: '/images/fancy-store.jpg' });
+  const [newProd, setNewProd] = useState({ name: '', category_id: '', price: '', stock_qty: 10, low_stock_threshold: 5, description: '', image: '/images/fancy-store.jpg' });
+  const [editingProd, setEditingProd] = useState(null);
   const [uploadingImg, setUploadingImg] = useState(false);
 
   async function handleProdImageUpload(file, onDone) {
@@ -374,18 +375,17 @@ export default function AdminPage() {
                   e.preventDefault();
                   await apiRequest('/api/admin/products', { method: 'POST', body: newProd });
                   notify('Product created!');
-                  setNewProd({ ...newProd, name: '', sku: '', price: '', description: '', image: '/images/fancy-store.jpg' });
+                  setNewProd({ ...newProd, name: '', price: '', description: '', image: '/images/fancy-store.jpg' });
                   load('products');
                 }}
               >
                 <div className="form-grid">
                   <div className="form-field"><label>Product Name *</label><input className="input" required placeholder="Product name" value={newProd.name} onChange={(e) => setNewProd({ ...newProd, name: e.target.value })} /></div>
-                  <div className="form-field"><label>SKU</label><input className="input" placeholder="e.g. AKM-001" value={newProd.sku} onChange={(e) => setNewProd({ ...newProd, sku: e.target.value })} /></div>
                   <div className="form-field"><label>Category</label><select className="select" value={newProd.category_id} onChange={(e) => setNewProd({ ...newProd, category_id: e.target.value })}>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
                   <div className="form-field"><label>Price (₹) *</label><input className="input" type="number" required placeholder="Price ₹" value={newProd.price} onChange={(e) => setNewProd({ ...newProd, price: e.target.value })} /></div>
                   <div className="form-field"><label>Stock Qty</label><input className="input" type="number" placeholder="Stock Qty" value={newProd.stock_qty} onChange={(e) => setNewProd({ ...newProd, stock_qty: e.target.value })} /></div>
                   <div className="form-field"><label>Low Stock Threshold</label><input className="input" type="number" placeholder="Low Stock Threshold" value={newProd.low_stock_threshold} onChange={(e) => setNewProd({ ...newProd, low_stock_threshold: e.target.value })} /></div>
-                  <div className="form-field full"><label>Description</label><input className="input" placeholder="Short product description" value={newProd.description} onChange={(e) => setNewProd({ ...newProd, description: e.target.value })} /></div>
+                  <div className="form-field"><label>Description</label><input className="input" placeholder="Short product description" value={newProd.description} onChange={(e) => setNewProd({ ...newProd, description: e.target.value })} /></div>
                   <div className="form-field">
                     <label>Upload Product Image (JPG, PNG, WebP)</label>
                     <input
@@ -409,9 +409,88 @@ export default function AdminPage() {
                 </div>
               </form>
             )}
+
+            {editingProd && (
+              <form
+                className="card"
+                style={{ padding: 22, marginBottom: 20, border: '2px solid var(--brand)' }}
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  await apiRequest(`/api/admin/products/${editingProd.id}`, {
+                    method: 'PUT',
+                    body: {
+                      name: editingProd.name,
+                      category_id: editingProd.category_id,
+                      price: Number(editingProd.price),
+                      compare_price: editingProd.compare_price === '' || editingProd.compare_price === null ? null : Number(editingProd.compare_price),
+                      stock_qty: Number(editingProd.stock_qty),
+                      low_stock_threshold: Number(editingProd.low_stock_threshold),
+                      stock_status: editingProd.stock_status,
+                      turnaround: editingProd.turnaround || '',
+                      short_description: editingProd.short_description || '',
+                      description: editingProd.description || '',
+                      image: editingProd.image || '',
+                      active: Boolean(editingProd.active),
+                    },
+                  });
+                  notify(`Updated "${editingProd.name}"!`);
+                  setEditingProd(null);
+                  load(tab);
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                  <h3 style={{ margin: 0, fontSize: '1.15rem' }}>Edit Product / Inventory Item</h3>
+                  <button type="button" className="icon-btn" style={{ width: 32, height: 32 }} onClick={() => setEditingProd(null)} aria-label="Close edit"><X size={16} /></button>
+                </div>
+                <div className="form-grid">
+                  <div className="form-field"><label>Product Name *</label><input className="input" required value={editingProd.name} onChange={(e) => setEditingProd({ ...editingProd, name: e.target.value })} /></div>
+                  <div className="form-field"><label>Category</label><select className="select" value={editingProd.category_id} onChange={(e) => setEditingProd({ ...editingProd, category_id: e.target.value })}>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+                  <div className="form-field"><label>Price (₹) *</label><input className="input" type="number" required value={editingProd.price} onChange={(e) => setEditingProd({ ...editingProd, price: e.target.value })} /></div>
+                  <div className="form-field"><label>Compare / MRP Price (₹)</label><input className="input" type="number" value={editingProd.compare_price ?? ''} onChange={(e) => setEditingProd({ ...editingProd, compare_price: e.target.value })} /></div>
+                  <div className="form-field"><label>Stock Qty</label><input className="input" type="number" value={editingProd.stock_qty} onChange={(e) => setEditingProd({ ...editingProd, stock_qty: e.target.value })} /></div>
+                  <div className="form-field"><label>Low Stock Threshold</label><input className="input" type="number" value={editingProd.low_stock_threshold} onChange={(e) => setEditingProd({ ...editingProd, low_stock_threshold: e.target.value })} /></div>
+                  <div className="form-field">
+                    <label>Stock Status</label>
+                    <select className="select" value={editingProd.stock_status} onChange={(e) => setEditingProd({ ...editingProd, stock_status: e.target.value })}>
+                      {['In Stock', 'Low Stock', 'Out of Stock', 'Made to Order'].map((s) => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </div>
+                  <div className="form-field"><label>Turnaround / Delivery Time</label><input className="input" placeholder="e.g. 2 working days" value={editingProd.turnaround || ''} onChange={(e) => setEditingProd({ ...editingProd, turnaround: e.target.value })} /></div>
+                  <div className="form-field full"><label>Short Description</label><input className="input" value={editingProd.short_description || ''} onChange={(e) => setEditingProd({ ...editingProd, short_description: e.target.value })} /></div>
+                  <div className="form-field full"><label>Full Description</label><textarea className="textarea" style={{ minHeight: 74 }} value={editingProd.description || ''} onChange={(e) => setEditingProd({ ...editingProd, description: e.target.value })} /></div>
+                  <div className="form-field">
+                    <label>Upload New Image</label>
+                    <input
+                      className="input"
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.webp,.gif"
+                      onChange={(e) => handleProdImageUpload(e.target.files?.[0], (path) => setEditingProd((ep) => ({ ...ep, image: path })))}
+                    />
+                  </div>
+                  <div className="form-field">
+                    <label>Image URL / Preview</label>
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                      <input className="input" value={editingProd.image || ''} onChange={(e) => setEditingProd({ ...editingProd, image: e.target.value })} />
+                      {editingProd.image && <img src={editingProd.image} alt="Preview" style={{ width: 46, height: 46, borderRadius: 10, objectFit: 'cover', border: '1px solid var(--border)', flexShrink: 0 }} />}
+                    </div>
+                  </div>
+                  <div className="form-field full">
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <input type="checkbox" checked={Boolean(editingProd.active)} onChange={(e) => setEditingProd({ ...editingProd, active: e.target.checked })} />
+                      Active (visible to customers in Shop)
+                    </label>
+                  </div>
+                  <div className="form-field full" style={{ display: 'flex', gap: 10 }}>
+                    <button type="submit" className="btn btn-primary btn-sm" disabled={uploadingImg}>Save All Changes</button>
+                    <button type="button" className="btn btn-outline btn-sm" onClick={() => setEditingProd(null)}>Cancel</button>
+                  </div>
+                </div>
+              </form>
+            )}
+
             <div className="table-wrap">
               <table className="data-table">
-                <thead><tr><th>Image</th><th>Product</th><th>SKU</th><th>Price</th><th>Stock Qty</th><th>Low Threshold</th><th>Status</th><th>Action</th></tr></thead>
+                <thead><tr><th>Image</th><th>Product</th><th>Price</th><th>Stock Qty</th><th>Low Threshold</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody>
                   {products.map((p) => (
                     <tr key={p.id}>
@@ -433,13 +512,87 @@ export default function AdminPage() {
                           </label>
                         </div>
                       </td>
-                      <td><strong>{p.name}</strong><div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>{p.category_name}</div></td>
-                      <td>{p.sku}</td>
-                      <td>{formatINR(p.price)}</td>
-                      <td><input className="input" type="number" style={{ width: 80, padding: '5px 8px' }} defaultValue={p.stock_qty} onBlur={async (e) => { await apiRequest(`/api/admin/products/${p.id}`, { method: 'PUT', body: { stock_qty: Number(e.target.value) } }); notify('Stock updated'); load(tab); }} /></td>
-                      <td>{p.low_stock_threshold}</td>
-                      <td><span className={`badge ${p.stock_status === 'Low Stock' ? 'badge-danger' : p.stock_status === 'In Stock' ? 'badge-success' : 'badge-teal'}`}>{p.stock_status}</span></td>
-                      <td>{user.role === 'admin' && <button type="button" className="btn btn-danger btn-sm" onClick={async () => { await apiRequest(`/api/admin/products/${p.id}`, { method: 'DELETE' }); load(tab); }}><Trash2 size={14} /></button>}</td>
+                      <td>
+                        <strong>{p.name}</strong>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>{p.category_name}{p.active === false ? ' · Hidden' : ''}</div>
+                      </td>
+                      <td>
+                        <input
+                          className="input"
+                          type="number"
+                          style={{ width: 92, padding: '5px 8px' }}
+                          defaultValue={p.price}
+                          onBlur={async (e) => {
+                            const val = Number(e.target.value);
+                            if (val !== Number(p.price)) {
+                              await apiRequest(`/api/admin/products/${p.id}`, { method: 'PUT', body: { price: val } });
+                              notify('Price updated');
+                              load(tab);
+                            }
+                          }}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          className="input"
+                          type="number"
+                          style={{ width: 80, padding: '5px 8px' }}
+                          defaultValue={p.stock_qty}
+                          onBlur={async (e) => {
+                            await apiRequest(`/api/admin/products/${p.id}`, { method: 'PUT', body: { stock_qty: Number(e.target.value) } });
+                            notify('Stock updated');
+                            load(tab);
+                          }}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          className="input"
+                          type="number"
+                          style={{ width: 76, padding: '5px 8px' }}
+                          defaultValue={p.low_stock_threshold}
+                          onBlur={async (e) => {
+                            const val = Number(e.target.value);
+                            if (val !== Number(p.low_stock_threshold)) {
+                              await apiRequest(`/api/admin/products/${p.id}`, { method: 'PUT', body: { low_stock_threshold: val } });
+                              notify('Threshold updated');
+                              load(tab);
+                            }
+                          }}
+                        />
+                      </td>
+                      <td>
+                        <select
+                          className="select"
+                          style={{ padding: '5px 8px', fontSize: '0.8rem', minWidth: 122 }}
+                          value={p.stock_status}
+                          onChange={async (e) => {
+                            await apiRequest(`/api/admin/products/${p.id}`, { method: 'PUT', body: { stock_status: e.target.value } });
+                            notify('Status updated');
+                            load(tab);
+                          }}
+                        >
+                          {['In Stock', 'Low Stock', 'Out of Stock', 'Made to Order'].map((s) => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            style={{ padding: '6px 10px' }}
+                            onClick={() => setEditingProd({ ...p })}
+                            title="Edit all details"
+                          >
+                            <Pencil size={14} /> Edit
+                          </button>
+                          {user.role === 'admin' && (
+                            <button type="button" className="btn btn-danger btn-sm" onClick={async () => { await apiRequest(`/api/admin/products/${p.id}`, { method: 'DELETE' }); load(tab); }}>
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

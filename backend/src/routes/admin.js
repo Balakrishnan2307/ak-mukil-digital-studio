@@ -86,19 +86,26 @@ router.put('/products/:id', async (req, res) => {
   const p = await Product.findById(req.params.id);
   if (!p) return res.status(404).json({ error: 'Not found.' });
   const b = req.body;
-  if (b.name !== undefined) p.name = b.name;
+  if (b.name !== undefined) p.name = String(b.name).trim();
+  if (b.category_id) p.category = b.category_id;
   if (b.price !== undefined) p.price = Number(b.price);
+  if (b.compare_price !== undefined) p.compare_price = b.compare_price === '' || b.compare_price === null ? null : Number(b.compare_price);
+  if (b.short_description !== undefined) p.short_description = String(b.short_description);
+  if (b.description !== undefined) p.description = String(b.description);
+  if (b.turnaround !== undefined) p.turnaround = String(b.turnaround);
   if (b.image !== undefined) p.image = String(b.image);
+  if (b.featured !== undefined) p.featured = Boolean(b.featured);
   if (b.active !== undefined) p.active = Boolean(b.active);
   if (b.low_stock_threshold !== undefined) p.low_stock_threshold = Number(b.low_stock_threshold);
+  if (b.stock_status !== undefined) p.stock_status = b.stock_status;
   if (b.stock_qty !== undefined) {
     p.stock_qty = Number(b.stock_qty);
-    if (p.stock_status !== 'Made to Order') {
+    if (b.stock_status === undefined && p.stock_status !== 'Made to Order') {
       p.stock_status = p.stock_qty === 0 ? 'Out of Stock' : p.stock_qty <= p.low_stock_threshold ? 'Low Stock' : 'In Stock';
     }
   }
   await p.save();
-  await logAudit(req.user, 'UPDATE', 'product', `${p.name} (qty: ${p.stock_qty})`);
+  await logAudit(req.user, 'UPDATE', 'product', `${p.name} (₹${p.price}, qty: ${p.stock_qty})`);
   res.json({ ...p.toObject(), id: String(p._id) });
 });
 
