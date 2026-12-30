@@ -1,7 +1,7 @@
 ﻿import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, MessageCircle, Star, Phone, ShieldCheck, Truck, Palette, Mail, MapPin, Clock, X, ShoppingBag } from 'lucide-react';
+import { ArrowRight, MessageCircle, Star, Phone, ShieldCheck, Truck, Palette, Mail, MapPin, Clock, Instagram, Heart } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest, buildWhatsAppUrl, formatINR } from '../lib/api';
 import { Reveal, StaggerContainer, StaggerItem, EASE_PREMIUM } from '../components/MotionPrimitives';
@@ -97,32 +97,40 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. SIX SHOP DEPARTMENTS */}
+      {/* 4. INSTAGRAM POSTS SHOWCASE */}
       <section className="section section-alt">
         <div className="container">
           <Reveal className="section-header center">
-            <span className="eyebrow">Departments</span>
-            <h2 className="section-title">Explore All 6 Studio Categories</h2>
+            <span className="eyebrow"><Instagram size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} /> Instagram</span>
+            <h2 className="section-title">Latest from Our Instagram</h2>
+            <p className="section-subtitle">Follow <strong>@akmukildigitalstudio</strong> for our latest printing works, custom frames, bridal makeovers &amp; studio reels.</p>
           </Reveal>
           <StaggerContainer className="grid grid-3" stagger={0.07}>
-            {categories.map((cat) => (
-              <StaggerItem key={cat.id}>
-                <Link to={`/shop?category=${cat.slug}`} className="card" style={{ height: '100%' }}>
+            {[
+              { img: '/images/categories/custom-photo-frames.jpg', caption: 'Custom Wooden & LED Photo Frames crafted with love at Trichy Sirugambur.', likes: '148', tag: 'Photo Frames' },
+              { img: '/images/categories/wedding-makeup.jpg', caption: 'Bridal & Reception Makeup look — booking open for upcoming wedding season!', likes: '215', tag: 'Bridal Makeup' },
+              { img: '/images/categories/printing-services.jpg', caption: 'High-resolution Flex, Banner & Invitation Printing with same-day dispatch.', likes: '132', tag: 'Printing Studio' },
+            ].map((post, i) => (
+              <StaggerItem key={i}>
+                <a href="https://www.instagram.com/akmukildigitalstudio/" target="_blank" rel="noreferrer" className="card" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
                   <div className="card-media">
-                    <img src={cat.image} alt={cat.name} loading="lazy" />
+                    <img src={post.img} alt={post.tag} loading="lazy" />
+                    <span className="badge badge-teal" style={{ position: 'absolute', top: 10, left: 10 }}><Instagram size={12} style={{ marginRight: 4 }} /> {post.tag}</span>
                   </div>
                   <div className="card-body">
-                    <h3 className="card-title">{cat.name}</h3>
-                    <p className="card-text">{cat.description}</p>
+                    <p className="card-text" style={{ fontSize: '0.88rem', color: 'var(--ink)' }}>{post.caption}</p>
                     <div className="card-footer">
-                      <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--brand)' }}>Browse Category</span>
-                      <ArrowRight size={16} color="#0c3d43" />
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.82rem', fontWeight: 700, color: '#e11d48' }}><Heart size={14} fill="#e11d48" /> {post.likes} likes</span>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--brand)' }}>View on Instagram →</span>
                     </div>
                   </div>
-                </Link>
+                </a>
               </StaggerItem>
             ))}
           </StaggerContainer>
+          <div style={{ textAlign: 'center', marginTop: 28 }}>
+            <a href="https://www.instagram.com/akmukildigitalstudio/" target="_blank" rel="noreferrer" className="btn btn-primary"><Instagram size={17} /> Follow @akmukildigitalstudio</a>
+          </div>
         </div>
       </section>
 
