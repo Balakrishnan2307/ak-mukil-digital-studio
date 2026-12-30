@@ -142,7 +142,7 @@ export default function HomePage() {
             <p className="section-subtitle">Most ordered custom frames, printing &amp; studio services.</p>
           </div>
           <div className="grid grid-4">
-            {['printing-services', 'flex-banner', 'wedding-makeup', 'fancy-store'].map((slug) => products.find((p) => p.category_slug === slug)).filter(Boolean).map((p) => (
+            {(() => { const picked = []; const seen = new Set(); for (const p of products) { if (!seen.has(p.category_slug)) { seen.add(p.category_slug); picked.push(p); } if (picked.length === 4) break; } for (const p of products) { if (picked.length >= 4) break; if (!picked.some((x) => x.id === p.id)) picked.push(p); } return picked; })().map((p) => (
               <div key={p.id} className="card" style={{ height: '100%' }}>
                 <Link to={/product/} className="card-media">
                   <img src={p.image} alt={p.name} loading="lazy" />
