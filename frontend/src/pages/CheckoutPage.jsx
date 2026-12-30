@@ -466,7 +466,18 @@ export default function CheckoutPage() {
 
                   <div className="option-cards">
                     {[
-                      { id: 'Delivery', title: 'Home Delivery', sub: deliveryCharge === 0 ? 'Free Shipping' : `₹${deliveryCharge} flat (Shiprocket)`, Icon: Truck },
+                      {
+                        id: 'Delivery',
+                        title: 'Home Delivery',
+                        sub: cartSubtotal >= freeAbove
+                          ? 'Free Shipping'
+                          : rateLoading
+                            ? 'Checking live rate…'
+                            : activeCourier
+                              ? `${formatINR(activeCourier.rate)} · ${activeCourier.courier_name}`
+                              : 'Enter pincode for live rate',
+                        Icon: Truck,
+                      },
                       { id: 'Local Pickup', title: 'Store Pickup', sub: 'Free · Sirugambur Studio', Icon: Store },
                     ].map(({ id, title, sub, Icon }) => (
                       <button
@@ -627,9 +638,17 @@ export default function CheckoutPage() {
                     <span>{formatINR(cartSubtotal)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--muted)' }}>Shipping</span>
-                    <span style={{ color: deliveryCharge === 0 ? 'var(--success)' : 'inherit', fontWeight: deliveryCharge === 0 ? 700 : 400 }}>
-                      {deliveryCharge === 0 ? 'Free' : formatINR(deliveryCharge)}
+                    <span style={{ color: 'var(--muted)' }}>
+                      Shipping{activeCourier && form.delivery_type === 'Delivery' && cartSubtotal < freeAbove ? ` (${activeCourier.courier_name})` : ''}
+                    </span>
+                    <span style={{ color: deliveryCharge === 0 ? 'var(--success)' : 'inherit', fontWeight: deliveryCharge === 0 ? 700 : 600 }}>
+                      {form.delivery_type === 'Delivery' && cartSubtotal < freeAbove && !activeCourier && String(form.pincode || '').length < 6
+                        ? 'Enter pincode'
+                        : rateLoading
+                          ? 'Checking…'
+                          : deliveryCharge === 0
+                            ? 'Free'
+                            : formatINR(deliveryCharge)}
                     </span>
                   </div>
                   {discount > 0 && (

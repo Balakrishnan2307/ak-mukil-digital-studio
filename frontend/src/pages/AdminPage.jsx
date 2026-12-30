@@ -472,7 +472,11 @@ export default function AdminPage() {
                           onChange={async (e) => {
                             const nextStatus = e.target.value;
                             const res = await apiRequest(`/api/admin/orders/${o.id}`, { method: 'PATCH', body: { order_status: nextStatus } });
-                            const note = res.shiprocket?.cancelled ? ' & cancelled in Shiprocket' : '';
+                            const note = res.shiprocket?.cancelled
+                              ? ' & cancelled in Shiprocket'
+                              : res.shiprocket?.error
+                                ? ` (Shiprocket: ${res.shiprocket.error})`
+                                : '';
                             notify(`Order status → ${nextStatus}${note}`);
                             load('orders');
                           }}
@@ -480,7 +484,26 @@ export default function AdminPage() {
                           {['Pending payment', 'Processing', 'On hold', 'Completed', 'Cancelled', 'Refunded'].map((s) => <option key={s}>{s}</option>)}
                         </select>
                       </td>
-                      <td><span className={`badge ${o.payment_status === 'Paid' ? 'badge-success' : 'badge-gold'}`}>{o.payment_status}</span></td>
+                      <td>
+                        <select
+                          className="select"
+                          style={{ padding: '5px 8px', fontSize: '0.8rem' }}
+                          value={o.payment_status}
+                          onChange={async (e) => {
+                            const nextPay = e.target.value;
+                            const res = await apiRequest(`/api/admin/orders/${o.id}`, { method: 'PATCH', body: { payment_status: nextPay } });
+                            const note = res.shiprocket?.updated
+                              ? ' & synced to Shiprocket'
+                              : res.shiprocket?.error
+                                ? ` (Shiprocket: ${res.shiprocket.error})`
+                                : '';
+                            notify(`Payment → ${nextPay}${note}`);
+                            load('orders');
+                          }}
+                        >
+                          {['Pending', 'Paid', 'Failed', 'Refunded'].map((s) => <option key={s}>{s}</option>)}
+                        </select>
+                      </td>
                       <td>
                         {o.shiprocket_order_id ? (
                           <div style={{ fontSize: '0.78rem' }}>

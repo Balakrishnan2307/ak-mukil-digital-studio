@@ -265,4 +265,65 @@ async function getOrderStatus(shiprocketOrderId) {
   }
 }
 
-module.exports = { isConfigured, createShipment, cancelShipment, getCourierRates, getOrderStatus };
+async function updateShipment(order, items = []) {
+  const idStr = String(order.shiprocket_order_id || '').trim();
+  if (!idStr || !isConfigured() || idStr.startsWith('SR-ORD-')) {
+    return { updated: true, mode: 'demo' };
+  }
+  try {
+    const token = await getToken();
+    const pickup = await resolvePickupInfo(token);
+    const [firstName, ...rest] = String(order.customer_name || 'Customer').trim().split(/\s+/);
+    const lastName = rest.join(' ') || '.';
+    const cleanPhone = String(order.phone || '').replace(/\D/g, '').slice(-10) || '9999999999';
+    const pincode = extractPincode(order.address);
+    const orderDate = new Date(order.created_at || Date.now()).toISOString().slice(0, 16).replace('T', ' ');
+
+    const payload = {
+      order_id: order.order_code,
+      order_date: orderDate,
+      pickup_location: pickup.location,
+      billing_customer_name: firstName,
+      billing_last_name: lastName,
+      billing_address: order.address || 'Sirugambur, Tiruchirappalli',
+      billing_city: 'Tiruchirappalli',
+      billing_pincode: pincode,
+      billing_state: 'Tamil Nadu',
+      billing_country: 'India',
+      billing_email: order.email || 'akdigitalstudio15@gmail.com',
+      billing_phone: cleanPhone,
+      shipping_is_billing: true,
+      order_items: (items.length ? items : order.items || []).map((it) => ({
+        name: it.item_name,
+        sku: `SKU-${it.product_id || it.id}`,
+        units: Number(it.quantity || 1),
+        selling_price: Number(it.unit_price || 0),
+      })),
+      payment_method: order.payment_status === 'Paid' ? 'Prepaid' : 'COD',
+      sub_total: Number(order.total_amount || 0),
+      comment: String(order.internal_notes || order.customer_notes || ''),
+      length: 20,
+      breadth: 15,
+      height: 5,
+      weight: 0.5,
+    };
+
+    const res = await fetch(`${BASE_URL}/orders/update/adhoc`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { updated: false, error: data.message || `Shiprocket update HTTP ${res.status}` };
+    }
+    return { updated: true, mode: 'live', message: data.message || 'Updated in Shiprocket' };
+  } catch (err) {
+    return { updated: false, error: err.message };
+  }
+}
+
+module.exports = { isConfigured, createShipment, cancelShipment, getCourierRates, getOrderStatus, updateShipment };

@@ -154,19 +154,34 @@ router.patch('/orders/:id', async (req, res) => {
   const o = await Order.findById(req.params.id);
   if (!o) return res.status(404).json({ error: 'Order not found.' });
   const b = req.body;
-  let srCancel = null;
-  if (b.order_status) {
-    o.order_status = b.order_status;
-    if (b.order_status === 'Cancelled' && o.shiprocket_order_id) {
-      srCancel = await shiprocket.cancelShipment(o.shiprocket_order_id);
+  let srSync = null;
+
+  if (b.order_status !== undefined) o.order_status = b.order_status;
+  if (b.production_stage !== undefined) o.production_stage = b.production_stage;
+  if (b.payment_status !== undefined) o.payment_status = b.payment_status;
+  if (b.internal_notes !== undefined) o.internal_notes = String(b.internal_notes);
+  if (b.address !== undefined) o.address = String(b.address);
+  if (b.customer_name !== undefined) o.customer_name = String(b.customer_name);
+  if (b.phone !== undefined) o.phone = String(b.phone);
+  await o.save();
+
+  // Push any Admin order change directly to Shiprocket if linked
+  if (o.shiprocket_order_id) {
+    if (b.order_status === 'Cancelled') {
+      srSync = await shiprocket.cancelShipment(o.shiprocket_order_id);
+    } else if (
+      b.payment_status !== undefined ||
+      b.internal_notes !== undefined ||
+      b.address !== undefined ||
+      b.customer_name !== undefined ||
+      b.phone !== undefined
+    ) {
+      srSync = await shiprocket.updateShipment(o, o.items || []);
     }
   }
-  if (b.production_stage) o.production_stage = b.production_stage;
-  if (b.payment_status) o.payment_status = b.payment_status;
-  if (b.internal_notes !== undefined) o.internal_notes = String(b.internal_notes);
-  await o.save();
-  await logAudit(req.user, 'UPDATE', 'order', `${o.order_code} -> ${o.order_status}`);
-  res.json({ ...o.toObject(), id: String(o._id), shiprocket: srCancel });
+
+  await logAudit(req.user, 'UPDATE', 'order', `${o.order_code} -> ${o.order_status} / ${o.payment_status}`);
+  res.json({ ...o.toObject(), id: String(o._id), shiprocket: srSync });
 });
 
 // Two-way sync: pull live statuses from Shiprocket for all linked orders
