@@ -1,9 +1,29 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Search, Package } from 'lucide-react';
+import { Search, Package, Calendar, Clock, Truck } from 'lucide-react';
 import { apiRequest, formatINR } from '../lib/api';
 
 const STAGES = ['Design Received', 'Design Approved', 'In Production', 'Ready', 'Delivered'];
+
+function formatOrderDateTime(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
+function getFallbackDelivery(iso, deliveryType) {
+  if (deliveryType === 'Local Pickup') return 'Ready in 1–2 working days (Store Pickup)';
+  if (!iso) return '3–5 working days';
+  const d = new Date(new Date(iso).getTime() + 4 * 24 * 60 * 60 * 1000);
+  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+}
 
 export default function TrackOrderPage() {
   const [code, setCode] = useState('');
@@ -54,6 +74,36 @@ export default function TrackOrderPage() {
                   <span className="badge badge-teal">{result.order.order_status}</span>
                   <span className={`badge ${result.order.payment_status === 'Paid' ? 'badge-success' : 'badge-gold'}`}>{result.order.payment_status}</span>
                 </div>
+              </div>
+
+              {/* Order Date/Time & Expected Delivery Date */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 22 }}>
+                <div style={{ background: 'var(--canvas)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px' }}>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--muted)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Clock size={13} /> ORDERED DATE &amp; TIME
+                  </div>
+                  <strong style={{ display: 'block', fontSize: '0.94rem', color: 'var(--brand-deep)', marginTop: 4 }}>
+                    {formatOrderDateTime(result.order.created_at)}
+                  </strong>
+                </div>
+                <div style={{ background: 'var(--canvas)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px' }}>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--muted)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Calendar size={13} /> EXPECTED DELIVERY
+                  </div>
+                  <strong style={{ display: 'block', fontSize: '0.94rem', color: 'var(--success)', marginTop: 4 }}>
+                    {result.order.estimated_delivery || getFallbackDelivery(result.order.created_at, result.order.delivery_type)}
+                  </strong>
+                </div>
+                {result.order.courier_name && (
+                  <div style={{ background: 'var(--canvas)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px' }}>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--muted)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Truck size={13} /> COURIER PARTNER
+                    </div>
+                    <strong style={{ display: 'block', fontSize: '0.94rem', color: 'var(--brand-deep)', marginTop: 4 }}>
+                      {result.order.courier_name}
+                    </strong>
+                  </div>
+                )}
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, marginBottom: 24 }}>

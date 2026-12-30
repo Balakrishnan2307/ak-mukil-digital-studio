@@ -239,7 +239,10 @@ router.post('/orders', optionalAuth, async (req, res) => {
   const freeAbove = Number(settings.free_delivery_above || 999);
   let delivery_charge = 0;
   let selectedCourierName = '';
-  if (delivery_type === 'Delivery' && subtotal < freeAbove) {
+  let estimatedDelivery = String(req.body.estimated_delivery || '').trim();
+  if (delivery_type === 'Local Pickup') {
+    estimatedDelivery = estimatedDelivery || 'Ready in 1–2 working days (Store Pickup)';
+  } else if (delivery_type === 'Delivery' && subtotal < freeAbove) {
     delivery_charge = Number(settings.delivery_charge || 60);
     const pinMatch = String(req.body.pincode || address || '').match(/\b\d{6}\b/);
     if (pinMatch && shiprocket.isConfigured()) {
@@ -259,12 +262,17 @@ router.post('/orders', optionalAuth, async (req, res) => {
           if (chosen && chosen.rate > 0) {
             delivery_charge = Number(chosen.rate);
             selectedCourierName = chosen.courier_name || '';
+            if (chosen.etd) estimatedDelivery = String(chosen.etd);
           }
         }
       } catch (err) {
         console.warn('[Live Shiprocket rate fallback to flat fee]', err.message);
       }
     }
+  }
+  if (!estimatedDelivery && delivery_type === 'Delivery') {
+    const estDate = new Date(Date.now() + 4 * 24 * 60 * 60 * 1000);
+    estimatedDelivery = estDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
   }
   const total_amount = Math.max(0, subtotal + delivery_charge - discount);
   const order_code = makeCode('ORD');
@@ -280,6 +288,7 @@ router.post('/orders', optionalAuth, async (req, res) => {
     production_stage: hasCustom ? 'Design Received' : 'In Production',
     payment_method, payment_status: 'Pending',
     courier_name: selectedCourierName,
+    estimated_delivery: estimatedDelivery,
     items: verifiedItems.map(({ track_stock, ...rest }) => rest),
   });
 

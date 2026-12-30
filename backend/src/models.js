@@ -83,6 +83,7 @@ const orderSchema = new mongoose.Schema({
   shiprocket_shipment_id: { type: String, default: '' },
   awb_code: { type: String, default: '' },
   courier_name: { type: String, default: '' },
+  estimated_delivery: { type: String, default: '' },
   tracking_url: { type: String, default: '' },
   items: { type: [orderItemSchema], default: [] },
 }, { timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } });

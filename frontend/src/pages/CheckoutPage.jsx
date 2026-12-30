@@ -137,6 +137,7 @@ export default function CheckoutPage() {
           address: fullAddress,
           pincode: form.pincode,
           courier_company_id: selectedCourierId,
+          estimated_delivery: activeCourier?.etd || '',
           coupon_code: appliedCoupon || '',
           items: cart.map((i) => ({
             product_id: i.product_id,
