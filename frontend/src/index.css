@@ -350,8 +350,210 @@ p { margin: 0 0 1rem; }
 }
 
 /* ===================================================
-   3D COVERFLOW & INTERACTIVE COLLECTION HERO
+   "ON THE RAIL" ACCORDION EXPAND-ON-HOVER HERO
    =================================================== */
+.hero-rail-section {
+  position: relative;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  padding: 36px 0 42px;
+  overflow: hidden;
+}
+.hero-rail-header {
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 26px;
+}
+.hero-rail-header span {
+  color: var(--brand-deep);
+}
+.hero-rail-wrap {
+  position: relative;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 18px 20px 10px;
+}
+.hero-rail-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 18px;
+  height: 4px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #d7d2c8 0%, #8d8a82 50%, #d7d2c8 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  z-index: 1;
+}
+.hero-rail-items {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  min-height: 360px;
+}
+.rail-hanger-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  width: 68px;
+}
+.rail-hanger-item.is-active {
+  width: 280px;
+}
+.rail-hook {
+  width: 2px;
+  height: 18px;
+  background: #8c877c;
+  position: relative;
+}
+.rail-hook::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #757065;
+  background: #fff;
+}
+.rail-card {
+  width: 100%;
+  height: 320px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 24px rgba(6, 33, 37, 0.08);
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+  position: relative;
+}
+.rail-hanger-item.is-active .rail-card {
+  box-shadow: 0 24px 48px rgba(6, 33, 37, 0.18);
+  border-color: var(--brand);
+}
+.rail-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rail-price-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(6, 33, 37, 0.86);
+  color: var(--accent-light);
+  font-size: 0.78rem;
+  font-weight: 700;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: all 0.25s ease;
+}
+.rail-hanger-item.is-active .rail-price-tag {
+  opacity: 1;
+  transform: translateY(0);
+}
+.hero-rail-caption {
+  text-align: center;
+  margin-top: 22px;
+}
+.hero-rail-caption h1 {
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  margin: 0 0 4px;
+  color: var(--brand-deep);
+}
+.hero-rail-hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+/* Quick Inspect Modal (from video) */
+.inspect-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  background: rgba(250, 247, 242, 0.96);
+  backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.inspect-close {
+  position: fixed;
+  top: 24px;
+  right: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-weight: 600;
+  font-size: 0.86rem;
+  cursor: pointer;
+  color: var(--brand-deep);
+}
+.inspect-img-box {
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 4 / 4.4;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+  border: 4px solid #fff;
+  margin-bottom: 22px;
+}
+.inspect-img-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.inspect-tabs {
+  display: inline-flex;
+  gap: 6px;
+  background: var(--canvas-alt);
+  padding: 4px;
+  border-radius: 999px;
+  margin: 12px 0 18px;
+}
+.inspect-tab {
+  border: none;
+  background: transparent;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--muted);
+}
+.inspect-tab.active {
+  background: #fff;
+  color: var(--brand-deep);
+  box-shadow: var(--shadow-xs);
+}
+
+@media (max-width: 900px) {
+  .hero-rail-items { justify-content: flex-start; overflow-x: auto; padding-bottom: 8px; }
+  .rail-hanger-item { width: 58px; }
+  .rail-hanger-item.is-active { width: 220px; }
+  .rail-card { height: 270px; }
+}
 .hero-coverflow {
   position: relative;
   min-height: 580px;

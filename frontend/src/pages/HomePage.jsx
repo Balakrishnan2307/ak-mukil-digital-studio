@@ -1,238 +1,154 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ArrowLeft, MessageCircle, Star, Phone, ShieldCheck, Truck, Palette, Plus, Mail, MapPin, Clock, X, ShoppingBag } from 'lucide-react';
+import { ArrowRight, MessageCircle, Star, Phone, ShieldCheck, Truck, Palette, Mail, MapPin, Clock, X, ShoppingBag } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest, buildWhatsAppUrl, formatINR } from '../lib/api';
 import { Reveal, StaggerContainer, StaggerItem, MarqueeStrip, EASE_PREMIUM } from '../components/MotionPrimitives';
-
-const COVERFLOW_WORDS = ['Frames', 'Albums', 'Printing', 'Bridal', 'Gifts', 'Studio'];
 
 export default function HomePage() {
   const { settings, categories, addToCart } = useApp();
   const [products, setProducts] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [activeCat, setActiveCat] = useState('all');
-  const [spotIdx, setSpotIdx] = useState(0);
-  const [lookOpen, setLookOpen] = useState(false);
+  const [railIdx, setRailIdx] = useState(2);
+  const [inspectItem, setInspectItem] = useState(null);
+  const [inspectView, setInspectView] = useState('preview');
 
   useEffect(() => {
     apiRequest('/api/products').then(setProducts).catch(() => {});
     apiRequest('/api/reviews').then(setReviews).catch(() => {});
   }, []);
 
-  const spotlightList = products.filter((p) => p.featured).slice(0, 6);
-  const currentSpot = spotlightList[spotIdx] || products[0];
-
-  useEffect(() => {
-    if (spotlightList.length < 2 || lookOpen) return;
-    const t = setInterval(() => setSpotIdx((i) => (i + 1) % spotlightList.length), 3800);
-    return () => clearInterval(t);
-  }, [spotlightList.length, lookOpen]);
-
-  const bgWord = COVERFLOW_WORDS[spotIdx % COVERFLOW_WORDS.length];
-  const collectionItems = currentSpot
-    ? products.filter((p) => p.category_slug === currentSpot.category_slug).slice(0, 3)
-    : [];
-  const bundleTotal = collectionItems.reduce((s, p) => s + Number(p.price || 0), 0);
+  const railList = products.filter((p) => p.featured).slice(0, 8);
+  const activeRail = railList[railIdx] || railList[0] || products[0];
 
   const visibleProducts = (activeCat === 'all' ? products : products.filter((p) => p.category_slug === activeCat)).slice(0, 8);
 
   return (
     <>
-      {/* 1. 3D DEPTH-OF-FIELD COVERFLOW HERO (INSPIRED BY REFERENCE VIDEO) */}
-      <section className="hero-coverflow">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={`${spotIdx}-${bgWord}`}
-            className="hero-coverflow-word"
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.05 }}
-            transition={{ duration: 0.55, ease: EASE_PREMIUM }}
-          >
-            {bgWord}
-          </motion.div>
-        </AnimatePresence>
-
-        {/* 3D Coverflow Lineup */}
-        <div className="hero-coverflow-stage">
-          {spotlightList.map((item, idx) => {
-            const n = spotlightList.length;
-            let offset = idx - spotIdx;
-            if (offset > n / 2) offset -= n;
-            if (offset < -n / 2) offset += n;
-            const abs = Math.abs(offset);
-            if (abs > 2) return null;
-
-            const isCenter = offset === 0;
-            const x = offset * 210;
-            const scale = isCenter ? 1.06 : abs === 1 ? 0.82 : 0.66;
-            const opacity = isCenter ? 1 : abs === 1 ? 0.86 : 0.52;
-            const blur = isCenter ? 0 : abs === 1 ? 2 : 4;
-
-            return (
-              <motion.div
-                key={item.id}
-                className="coverflow-card"
-                animate={{
-                  x,
-                  scale,
-                  opacity,
-                  filter: `blur(${blur}px)`,
-                  zIndex: 10 - abs,
-                }}
-                transition={{ type: 'spring', stiffness: 220, damping: 24 }}
-                onClick={() => {
-                  if (isCenter) setLookOpen(true);
-                  else setSpotIdx(idx);
-                }}
-              >
-                <img src={item.image} alt={item.name} />
-                {isCenter && (
-                  <div className="coverflow-card-cap">
-                    <div>
-                      <strong>{item.name}</strong>
-                      <span>{formatINR(item.price)} · Tap to explore</span>
-                    </div>
-                    <Plus size={18} />
-                  </div>
-                )}
-              </motion.div>
-            );
-          })}
-        </div>
-
-        {/* Bottom-left tagline + Bottom-center thumbnail dock */}
-        <div className="container hero-coverflow-bottom">
-          <div>
-            <h1 style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.2rem)', margin: '0 0 4px' }}>
-              Six crafts, one studio.
-            </h1>
-            <p style={{ margin: 0, color: 'var(--muted)', fontSize: '0.9rem' }}>
-              {settings.shop_name} · {settings.city} — Click the center card to shop the collection.
-            </p>
+      {/* 1. "ON THE RAIL" ACCORDION EXPAND-ON-HOVER HERO */}
+      <section className="hero-rail-section">
+        <div className="container">
+          <div className="hero-rail-header">
+            ON THE RAIL &nbsp;·&nbsp; <span>{settings.shop_name} · {settings.city}</span>
           </div>
 
-          {spotlightList.length > 1 && (
-            <div className="hero-thumb-dock">
-              <button
-                type="button"
-                className="hero-dock-arrow"
-                aria-label="Previous"
-                onClick={() => setSpotIdx((i) => (i - 1 + spotlightList.length) % spotlightList.length)}
-              >
-                <ArrowLeft size={16} />
-              </button>
-              {spotlightList.map((item, idx) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-label={item.name}
-                  className={`hero-thumb-btn ${idx === spotIdx ? 'active' : ''}`}
-                  onClick={() => setSpotIdx(idx)}
+          <div className="hero-rail-wrap">
+            <div className="hero-rail-bar" aria-hidden="true" />
+            <div className="hero-rail-items">
+              {railList.map((item, idx) => {
+                const isActive = idx === railIdx;
+                return (
+                  <div
+                    key={item.id}
+                    className={`rail-hanger-item ${isActive ? 'is-active' : ''}`}
+                    onMouseEnter={() => setRailIdx(idx)}
+                    onClick={() => {
+                      if (isActive) {
+                        setInspectItem(item);
+                        setInspectView('preview');
+                      } else {
+                        setRailIdx(idx);
+                      }
+                    }}
+                  >
+                    <div className="rail-hook" aria-hidden="true" />
+                    <div className="rail-card">
+                      <img src={item.image} alt={item.name} />
+                      <span className="rail-price-tag">{formatINR(item.price)}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {activeRail && (
+            <div className="hero-rail-caption">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeRail.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22 }}
                 >
-                  <img src={item.image} alt={item.name} />
-                </button>
-              ))}
-              <button
-                type="button"
-                className="hero-dock-arrow"
-                aria-label="Next"
-                onClick={() => setSpotIdx((i) => (i + 1) % spotlightList.length)}
-              >
-                <ArrowRight size={16} />
-              </button>
+                  <h1>{activeRail.name}</h1>
+                  <div className="hero-rail-hint">
+                    Hover to scan · Click to inspect · <strong>{formatINR(activeRail.price)}</strong>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+              <Link to="/shop" className="btn btn-outline btn-sm">
+                Explore {settings.shop_name} <ArrowRight size={15} />
+              </Link>
             </div>
           )}
         </div>
       </section>
 
-      {/* Interactive "In This Collection" Split Modal (from video) */}
+      {/* Quick-Inspect Modal (from video) */}
       <AnimatePresence>
-        {lookOpen && currentSpot && (
+        {inspectItem && (
           <motion.div
-            className="look-overlay"
+            className="inspect-overlay"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setLookOpen(false)}
+            transition={{ duration: 0.25 }}
+            onClick={() => setInspectItem(null)}
           >
+            <button type="button" className="inspect-close" onClick={() => setInspectItem(null)}>
+              Close <X size={16} />
+            </button>
+
             <motion.div
-              className="look-modal"
-              initial={{ scale: 0.92, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.94, opacity: 0, y: 12 }}
-              transition={{ duration: 0.32, ease: EASE_PREMIUM }}
+              style={{ textAlign: 'center', maxWidth: 460, width: '100%' }}
+              initial={{ scale: 0.92, y: 18 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.94, y: 10 }}
+              transition={{ duration: 0.28, ease: EASE_PREMIUM }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="look-left">
-                <img src={currentSpot.image} alt={currentSpot.name} />
+              <div className="inspect-img-box" style={{ margin: '0 auto 18px' }}>
+                <img src={inspectItem.image} alt={inspectItem.name} />
               </div>
-              <div className="look-right">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-                  <div>
-                    <h3 style={{ color: '#fff', margin: 0, fontSize: '1.35rem' }}>In this collection</h3>
-                    <span style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.65)' }}>
-                      {currentSpot.category_name} · {collectionItems.length} item(s)
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className="look-add-circle"
-                    onClick={() => setLookOpen(false)}
-                    aria-label="Close"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
+              <span style={{ fontSize: '0.76rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--accent-deep)' }}>
+                {inspectItem.category_name}
+              </span>
+              <h2 style={{ fontSize: '1.65rem', margin: '4px 0 6px' }}>{inspectItem.name}</h2>
 
-                <div style={{ display: 'grid', gap: 10, flex: 1 }}>
-                  {collectionItems.map((it) => (
-                    <div key={it.id} className="look-item-row">
-                      <img src={it.image} alt={it.name} />
-                      <div>
-                        <Link
-                          to={`/product/${it.slug}`}
-                          style={{ color: '#fff', fontWeight: 600, fontSize: '0.9rem', display: 'block' }}
-                          onClick={() => setLookOpen(false)}
-                        >
-                          {it.name}
-                        </Link>
-                        <span style={{ fontSize: '0.8rem', color: '#f3d9a4', fontWeight: 700 }}>{formatINR(it.price)}</span>
-                      </div>
-                      <button
-                        type="button"
-                        className="look-add-circle"
-                        title="Add to Cart"
-                        onClick={() => addToCart(it, 1)}
-                      >
-                        <Plus size={16} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+              <div className="inspect-tabs">
+                <button type="button" className={`inspect-tab ${inspectView === 'preview' ? 'active' : ''}`} onClick={() => setInspectView('preview')}>
+                  Preview
+                </button>
+                <button type="button" className={`inspect-tab ${inspectView === 'details' ? 'active' : ''}`} onClick={() => setInspectView('details')}>
+                  Details
+                </button>
+              </div>
 
-                <div style={{ borderTop: '1px solid rgba(255,255,255,0.14)', paddingTop: 16, marginTop: 18, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="btn btn-gold"
-                    style={{ flex: 1 }}
-                    onClick={() => {
-                      collectionItems.forEach((it) => addToCart(it, 1));
-                      setLookOpen(false);
-                    }}
-                  >
-                    <ShoppingBag size={16} /> Add Full Set · {formatINR(bundleTotal)}
-                  </button>
-                  <Link
-                    to={`/product/${currentSpot.slug}`}
-                    className="btn btn-outline-light btn-sm"
-                    onClick={() => setLookOpen(false)}
-                  >
-                    Details
-                  </Link>
-                </div>
+              {inspectView === 'details' && (
+                <p style={{ fontSize: '0.9rem', color: 'var(--muted)', marginBottom: 16 }}>
+                  {inspectItem.description || inspectItem.short_description}
+                </p>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+                <strong style={{ fontSize: '1.25rem', color: 'var(--brand-deep)' }}>{formatINR(inspectItem.price)}</strong>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => {
+                    addToCart(inspectItem, 1);
+                    setInspectItem(null);
+                  }}
+                >
+                  <ShoppingBag size={15} /> Add to Cart
+                </button>
+                <Link to={`/product/${inspectItem.slug}`} className="btn btn-outline btn-sm" onClick={() => setInspectItem(null)}>
+                  View in the shop →
+                </Link>
               </div>
             </motion.div>
           </motion.div>
