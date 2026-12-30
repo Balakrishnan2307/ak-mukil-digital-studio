@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { PackageCheck, DoorOpen, Power, Truck, UserCheck, HandHeart, Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 
-const MILESTONES = [
-  { icon: PackageCheck, title: '1. LOAD & LOCK', desc: 'Lorry stops, parcel loaded & locked inside.', duration: 2400 },
-  { icon: DoorOpen, title: '2. DOOR OPEN', desc: 'Cab door opens, courier man gets inside.', duration: 2200 },
-  { icon: Power, title: '3. ENGINE START', desc: 'Engine starts & warms up before moving.', duration: 2000 },
-  { icon: Truck, title: '4. LORRY MOVES', desc: 'Lorry dispatches & drives to destination.', duration: 2600 },
-  { icon: UserCheck, title: '5. COURIER EXITS', desc: 'Lorry stops, courier man steps out with parcel.', duration: 2200 },
-  { icon: HandHeart, title: '6. HANDOVER', desc: 'Parcel handed over to customer safely!', duration: 2600 },
+const STAGE_DURATIONS = [
+  2400, // 0: Load & Lock
+  2200, // 1: Door Open & Board
+  2000, // 2: Engine Start
+  5800, // 3: Lorry Moves Slowly
+  2400, // 4: Courier Exits
+  2600, // 5: Handover to Customer
 ];
 
 function playLorryEngineSound(audioCtxRef) {
@@ -72,8 +72,8 @@ export default function CourierHeroScene() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setStep((prev) => (prev + 1) % MILESTONES.length);
-    }, MILESTONES[step].duration);
+      setStep((prev) => (prev + 1) % STAGE_DURATIONS.length);
+    }, STAGE_DURATIONS[step]);
     return () => clearTimeout(timer);
   }, [step]);
 
@@ -91,13 +91,12 @@ export default function CourierHeroScene() {
     }
   };
 
-  // Lorry stays parked on left for stages 0,1,2; drives in stage 3; parked on right for stages 4,5
   const lorryPosClass = step <= 2 ? 'pos-left' : 'pos-right';
   const engineOn = step === 2 || step === 3;
 
   return (
-    <section className="freight-split-section" aria-label="Order to Delivery Showcase">
-      {/* TOP HALF: White Sky + Watermark + Sound Toggle + Real Lorry & Courier Man */}
+    <section className="freight-split-section" aria-label="Order to Delivery Animation">
+      {/* White Sky + Watermark + Sound Toggle + Real Lorry & Courier Man */}
       <div className="freight-sky">
         <div className="freight-watermark" aria-hidden="true">AK EXPRESS</div>
 
@@ -113,12 +112,6 @@ export default function CourierHeroScene() {
 
         {/* Lorry + Courier Man Track */}
         <div className={`freight-vehicle-track ${lorryPosClass}`} aria-hidden="true">
-          {/* Courier Man:
-              Stage 0: stands beside lorry loading & locking parcel
-              Stage 1: boards open cab door
-              Stage 2-3: inside cab driving
-              Stage 4: exits lorry with parcel
-              Stage 5: walks to customer & hands over */}
           <img
             src="/images/real-courier-man.jpg"
             alt="Courier Man"
@@ -156,38 +149,8 @@ export default function CourierHeroScene() {
         </div>
       </div>
 
-      {/* BOTTOM HALF: Deep Charcoal Road + Bold Headline + 6 Milestones */}
-      <div className="freight-road">
-        <div className="container freight-road-inner">
-          <div className="freight-headline">
-            <h2>
-              EVERYTHING YOUR<br />
-              <span>ORDER NEEDS.</span>
-            </h2>
-          </div>
-
-          <div className="freight-milestones-6">
-            {MILESTONES.map((m, idx) => {
-              const Icon = m.icon;
-              const isActive = idx === step;
-              return (
-                <button
-                  key={m.title}
-                  type="button"
-                  onClick={() => setStep(idx)}
-                  className={`freight-milestone ${isActive ? 'is-active' : ''}`}
-                >
-                  <div className="freight-milestone-icon">
-                    <Icon size={16} />
-                  </div>
-                  <h3>{m.title}</h3>
-                  <p>{m.desc}</p>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      {/* Clean Thin Road Strip */}
+      <div className="freight-road-strip" aria-hidden="true" />
     </section>
   );
 }

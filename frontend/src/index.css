@@ -2322,3 +2322,43 @@ table.data-table th { background: #f8f5ef; color: var(--brand-deep); font-weight
     grid-template-columns: 1fr;
   }
 }
+
+/* Slow Lorry Drive, Natural Walking & Clean Thin Road Strip */
+.freight-vehicle-track.pos-left {
+  left: 4%;
+  transition: left 5.5s ease-in-out;
+}
+.freight-vehicle-track.pos-right {
+  left: calc(100% - 260px);
+  transition: left 5.5s ease-in-out;
+}
+@keyframes realWalk {
+  0% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-3px) rotate(1.5deg); }
+  100% { transform: translateY(0) rotate(-1.5deg); }
+}
+.freight-real-man.man-loading {
+  animation: realWalk 0.55s ease-in-out infinite;
+}
+.freight-real-man.man-exiting {
+  transform: translateX(132px) scale(0.92);
+  animation: realWalk 0.55s ease-in-out infinite;
+}
+.freight-real-man.man-handover {
+  transform: translateX(162px) scale(1);
+  animation: realWalk 0.55s ease-in-out infinite;
+}
+.freight-road-strip {
+  height: 16px;
+  background: #0d1110;
+  position: relative;
+}
+.freight-road-strip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 7px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0 18px, transparent 18px 34px);
+}
