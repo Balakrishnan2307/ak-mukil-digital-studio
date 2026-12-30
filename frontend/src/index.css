@@ -2240,3 +2240,85 @@ table.data-table th { background: #f8f5ef; color: var(--brand-deep); font-weight
   clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 65%);
   pointer-events: none;
 }
+
+/* 6-Stage Realistic Load, Lock, Door Open, Engine Start, Drive, Exit & Handover */
+.freight-vehicle-track.pos-left {
+  left: 4%;
+  transition: left 2.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.freight-vehicle-track.pos-right {
+  left: calc(100% - 260px);
+  transition: left 2.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.freight-real-man.man-loading {
+  transform: translateX(0);
+  opacity: 1;
+}
+.freight-real-man.man-exiting {
+  transform: translateX(132px) scale(0.92);
+  opacity: 1;
+}
+.freight-real-man.man-handover {
+  transform: translateX(162px) scale(1);
+  opacity: 1;
+}
+.lorry-status-tag {
+  position: absolute;
+  top: 4px;
+  right: 16px;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.05em;
+  z-index: 4;
+}
+.tag-lock { background: #0f766e; }
+.tag-door { background: #f59e0b; animation: deliveredPulse 0.45s ease-in-out infinite alternate; }
+.tag-start { background: #ef4444; animation: deliveredPulse 0.35s ease-in-out infinite alternate; }
+
+.lorry-idling {
+  animation: lorryBounce 0.14s ease-in-out infinite alternate;
+}
+.freight-customer-spot {
+  position: absolute;
+  right: 18px;
+  bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  z-index: 3;
+}
+.customer-avatar {
+  font-size: 28px;
+  line-height: 1;
+}
+.customer-label {
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #0f172a;
+  background: #e2e8f0;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.freight-customer-spot.is-receiving .customer-label {
+  background: #22c55e;
+  color: #ffffff;
+}
+.freight-milestones-6 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 768px) {
+  .freight-milestones-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .freight-milestones-6 {
+    grid-template-columns: 1fr;
+  }
+}

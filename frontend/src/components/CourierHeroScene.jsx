@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { PackageCheck, DoorOpen, Truck, Home, Volume2, VolumeX } from 'lucide-react';
+import { PackageCheck, DoorOpen, Power, Truck, UserCheck, HandHeart, Volume2, VolumeX } from 'lucide-react';
 
 const MILESTONES = [
-  { icon: PackageCheck, title: 'ORDER PLACED', desc: 'Courier man picks up your packed parcel.' },
-  { icon: DoorOpen, title: 'DOOR OPEN & BOARD', desc: 'Lorry door opens, courier man gets inside.' },
-  { icon: Truck, title: 'ENGINE START & DRIVE', desc: 'Lorry engine starts & dispatches on highway.' },
-  { icon: Home, title: 'DELIVERED!', desc: 'Safe doorstep delivery across Tamil Nadu.' },
+  { icon: PackageCheck, title: '1. LOAD & LOCK', desc: 'Lorry stops, parcel loaded & locked inside.', duration: 2400 },
+  { icon: DoorOpen, title: '2. DOOR OPEN', desc: 'Cab door opens, courier man gets inside.', duration: 2200 },
+  { icon: Power, title: '3. ENGINE START', desc: 'Engine starts & warms up before moving.', duration: 2000 },
+  { icon: Truck, title: '4. LORRY MOVES', desc: 'Lorry dispatches & drives to destination.', duration: 2600 },
+  { icon: UserCheck, title: '5. COURIER EXITS', desc: 'Lorry stops, courier man steps out with parcel.', duration: 2200 },
+  { icon: HandHeart, title: '6. HANDOVER', desc: 'Parcel handed over to customer safely!', duration: 2600 },
 ];
 
 function playLorryEngineSound(audioCtxRef) {
@@ -21,8 +23,6 @@ function playLorryEngineSound(audioCtxRef) {
     }
 
     const now = ctx.currentTime;
-
-    // Diesel engine low rumble oscillator
     const osc = ctx.createOscillator();
     const subOsc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -31,25 +31,24 @@ function playLorryEngineSound(audioCtxRef) {
     osc.type = 'sawtooth';
     subOsc.type = 'triangle';
 
-    // Crank -> Start -> Rev -> Cruise
-    osc.frequency.setValueAtTime(38, now);
-    osc.frequency.linearRampToValueAtTime(52, now + 0.25);
-    osc.frequency.linearRampToValueAtTime(44, now + 0.45);
-    osc.frequency.linearRampToValueAtTime(78, now + 0.9);
-    osc.frequency.linearRampToValueAtTime(62, now + 1.7);
+    osc.frequency.setValueAtTime(36, now);
+    osc.frequency.linearRampToValueAtTime(50, now + 0.25);
+    osc.frequency.linearRampToValueAtTime(42, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(76, now + 0.95);
+    osc.frequency.linearRampToValueAtTime(60, now + 1.75);
 
-    subOsc.frequency.setValueAtTime(22, now);
-    subOsc.frequency.linearRampToValueAtTime(36, now + 0.9);
-    subOsc.frequency.linearRampToValueAtTime(30, now + 1.7);
+    subOsc.frequency.setValueAtTime(20, now);
+    subOsc.frequency.linearRampToValueAtTime(34, now + 0.95);
+    subOsc.frequency.linearRampToValueAtTime(28, now + 1.75);
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(220, now);
-    filter.frequency.linearRampToValueAtTime(420, now + 0.9);
-    filter.frequency.linearRampToValueAtTime(260, now + 1.7);
+    filter.frequency.setValueAtTime(210, now);
+    filter.frequency.linearRampToValueAtTime(400, now + 0.95);
+    filter.frequency.linearRampToValueAtTime(250, now + 1.75);
 
     gain.gain.setValueAtTime(0.01, now);
     gain.gain.linearRampToValueAtTime(0.18, now + 0.2);
-    gain.gain.setValueAtTime(0.16, now + 1.1);
+    gain.gain.setValueAtTime(0.16, now + 1.15);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 1.85);
 
     osc.connect(filter);
@@ -72,11 +71,11 @@ export default function CourierHeroScene() {
   const audioCtxRef = useRef(null);
 
   useEffect(() => {
-    const timer = setInterval(() => {
+    const timer = setTimeout(() => {
       setStep((prev) => (prev + 1) % MILESTONES.length);
-    }, 2500);
-    return () => clearInterval(timer);
-  }, []);
+    }, MILESTONES[step].duration);
+    return () => clearTimeout(timer);
+  }, [step]);
 
   useEffect(() => {
     if (step === 2 && soundOn) {
@@ -91,6 +90,10 @@ export default function CourierHeroScene() {
       playLorryEngineSound(audioCtxRef);
     }
   };
+
+  // Lorry stays parked on left for stages 0,1,2; drives in stage 3; parked on right for stages 4,5
+  const lorryPosClass = step <= 2 ? 'pos-left' : 'pos-right';
+  const engineOn = step === 2 || step === 3;
 
   return (
     <section className="freight-split-section" aria-label="Order to Delivery Showcase">
@@ -108,29 +111,52 @@ export default function CourierHeroScene() {
           <span>{soundOn ? 'Engine Sound ON' : 'Engine Sound OFF'}</span>
         </button>
 
-        <div className={`freight-vehicle-track stage-${step}`} aria-hidden="true">
-          {/* Courier Man: walks up with parcel (stage 0), boards open door (stage 1), inside cab (stage 2 & 3) */}
+        {/* Lorry + Courier Man Track */}
+        <div className={`freight-vehicle-track ${lorryPosClass}`} aria-hidden="true">
+          {/* Courier Man:
+              Stage 0: stands beside lorry loading & locking parcel
+              Stage 1: boards open cab door
+              Stage 2-3: inside cab driving
+              Stage 4: exits lorry with parcel
+              Stage 5: walks to customer & hands over */}
           <img
             src="/images/real-courier-man.jpg"
             alt="Courier Man"
-            className={`freight-real-man ${step === 0 ? 'man-walking' : step === 1 ? 'man-boarding' : 'man-inside'}`}
+            className={`freight-real-man ${
+              step === 0
+                ? 'man-loading'
+                : step === 1
+                ? 'man-boarding'
+                : step === 2 || step === 3
+                ? 'man-inside'
+                : step === 4
+                ? 'man-exiting'
+                : 'man-handover'
+            }`}
           />
 
-          {/* Real Lorry with Door Open indicator, Exhaust Puff & Headlight */}
-          <div className={`freight-lorry-wrap ${step >= 2 ? 'lorry-engine-on' : ''}`}>
-            {step === 1 && <div className="lorry-door-open-tag">DOOR OPEN</div>}
-            {step >= 2 && <div className="lorry-exhaust-puff" />}
+          <div className={`freight-lorry-wrap ${engineOn ? 'lorry-engine-on' : ''}`}>
+            {step === 0 && <div className="lorry-status-tag tag-lock">PARCEL LOCKED 🔒</div>}
+            {step === 1 && <div className="lorry-status-tag tag-door">DOOR OPEN</div>}
+            {step === 2 && <div className="lorry-status-tag tag-start">ENGINE START!</div>}
+            {engineOn && <div className="lorry-exhaust-puff" />}
             <img
               src="/images/real-lorry.jpg"
               alt="Delivery Lorry"
-              className={`freight-real-lorry ${step === 2 ? 'lorry-driving' : ''}`}
+              className={`freight-real-lorry ${step === 3 ? 'lorry-driving' : step === 2 ? 'lorry-idling' : ''}`}
             />
-            {step >= 2 && <div className="lorry-headlight" />}
+            {engineOn && <div className="lorry-headlight" />}
           </div>
+        </div>
+
+        {/* Customer waiting on the right */}
+        <div className={`freight-customer-spot ${step === 5 ? 'is-receiving' : ''}`} aria-hidden="true">
+          <span className="customer-avatar">🧑🏽‍💼</span>
+          <span className="customer-label">{step === 5 ? 'Received ✓' : 'Customer'}</span>
         </div>
       </div>
 
-      {/* BOTTOM HALF: Deep Charcoal Road + Bold Headline + 4 Milestones */}
+      {/* BOTTOM HALF: Deep Charcoal Road + Bold Headline + 6 Milestones */}
       <div className="freight-road">
         <div className="container freight-road-inner">
           <div className="freight-headline">
@@ -140,7 +166,7 @@ export default function CourierHeroScene() {
             </h2>
           </div>
 
-          <div className="freight-milestones">
+          <div className="freight-milestones-6">
             {MILESTONES.map((m, idx) => {
               const Icon = m.icon;
               const isActive = idx === step;
@@ -152,7 +178,7 @@ export default function CourierHeroScene() {
                   className={`freight-milestone ${isActive ? 'is-active' : ''}`}
                 >
                   <div className="freight-milestone-icon">
-                    <Icon size={18} />
+                    <Icon size={16} />
                   </div>
                   <h3>{m.title}</h3>
                   <p>{m.desc}</p>
