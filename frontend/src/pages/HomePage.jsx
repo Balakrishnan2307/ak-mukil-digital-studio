@@ -59,7 +59,7 @@ export default function HomePage() {
               <div className="editorial-label">Finish · {activeHero.name}</div>
               <div className="editorial-swatches">
                 {HERO_THEMES.map((t, idx) => (
-                  <button key={t.name} type="button" aria-label={t.name} onClick={() => setHeroThemeIdx(idx)} className={editorial-swatch } style={{ background: t.swatch }} />
+                  <button key={t.name} type="button" aria-label={t.name} onClick={() => setHeroThemeIdx(idx)} className={`editorial-swatch ${idx === heroThemeIdx ? 'is-active' : ''}`} style={{ background: t.swatch }} />
                 ))}
               </div>
             </div>
@@ -67,11 +67,11 @@ export default function HomePage() {
               <div className="editorial-label">Select Size</div>
               <div className="editorial-sizes">
                 {['8×12', '12×18', '16×24'].map((sz) => (
-                  <button key={sz} type="button" onClick={() => setHeroSize(sz)} className={editorial-size-btn }>{sz}</button>
+                  <button key={sz} type="button" onClick={() => setHeroSize(sz)} className={`editorial-size-btn ${heroSize === sz ? 'is-active' : ''}`}>{sz}</button>
                 ))}
               </div>
             </div>
-            <Link to={/product/} className="editorial-pill-btn" style={{ justifyContent: 'center' }}>
+            <Link to={`/product/${activeHero.slug}`} className="editorial-pill-btn" style={{ justifyContent: 'center' }}>
               Order Now <ArrowRight size={15} />
             </Link>
           </div>
