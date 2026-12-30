@@ -78,6 +78,7 @@ export default function AdminPage() {
   const [uploadingImg, setUploadingImg] = useState(false);
   const [selectedOrders, setSelectedOrders] = useState([]);
   const [selectedProducts, setSelectedProducts] = useState([]);
+  const [productCatFilter, setProductCatFilter] = useState('all');
   const [selectedEnquiries, setSelectedEnquiries] = useState([]);
   const [syncingSr, setSyncingSr] = useState(false);
 
@@ -363,14 +364,60 @@ export default function AdminPage() {
               <div className="kpi-card"><span>New Bookings</span><strong>{reports.stats.newEnquiries}</strong></div>
             </div>
             <div className="grid grid-2">
-              <div className="table-wrap">
+              <div className="chip-row" style={{ marginBottom: 14 }}>
+              <button
+                type="button"
+                className={`chip ${productCatFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setProductCatFilter('all')}
+              >
+                All ({products.length})
+              </button>
+              {categories.map((c) => {
+                const count = products.filter((p) => String(p.category_id) === String(c.id) || p.category_slug === c.slug).length;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`chip ${productCatFilter === c.slug ? 'active' : ''}`}
+                    onClick={() => setProductCatFilter(c.slug)}
+                  >
+                    {c.name} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="table-wrap">
                 <div style={{ padding: '14px 16px', fontWeight: 700, borderBottom: '1px solid var(--border)' }}>Top Products</div>
                 <table className="data-table">
                   <thead><tr><th>Product</th><th>Sold</th><th>Revenue</th></tr></thead>
                   <tbody>{reports.topProducts.map((tp) => <tr key={tp.item_name}><td><strong>{tp.item_name}</strong></td><td>{tp.qty_sold}</td><td>{formatINR(tp.revenue)}</td></tr>)}</tbody>
                 </table>
               </div>
-              <div className="table-wrap">
+              <div className="chip-row" style={{ marginBottom: 14 }}>
+              <button
+                type="button"
+                className={`chip ${productCatFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setProductCatFilter('all')}
+              >
+                All ({products.length})
+              </button>
+              {categories.map((c) => {
+                const count = products.filter((p) => String(p.category_id) === String(c.id) || p.category_slug === c.slug).length;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`chip ${productCatFilter === c.slug ? 'active' : ''}`}
+                    onClick={() => setProductCatFilter(c.slug)}
+                  >
+                    {c.name} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="table-wrap">
                 <div style={{ padding: '14px 16px', fontWeight: 700, borderBottom: '1px solid var(--border)' }}>Low Stock Notifications</div>
                 <table className="data-table">
                   <thead><tr><th>Item</th><th>Qty</th><th>Threshold</th></tr></thead>
@@ -425,6 +472,29 @@ export default function AdminPage() {
                 )}
               </div>
             </div>
+            <div className="chip-row" style={{ marginBottom: 14 }}>
+              <button
+                type="button"
+                className={`chip ${productCatFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setProductCatFilter('all')}
+              >
+                All ({products.length})
+              </button>
+              {categories.map((c) => {
+                const count = products.filter((p) => String(p.category_id) === String(c.id) || p.category_slug === c.slug).length;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`chip ${productCatFilter === c.slug ? 'active' : ''}`}
+                    onClick={() => setProductCatFilter(c.slug)}
+                  >
+                    {c.name} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
@@ -738,6 +808,29 @@ export default function AdminPage() {
               </div>
             )}
 
+            <div className="chip-row" style={{ marginBottom: 14 }}>
+              <button
+                type="button"
+                className={`chip ${productCatFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setProductCatFilter('all')}
+              >
+                All ({products.length})
+              </button>
+              {categories.map((c) => {
+                const count = products.filter((p) => String(p.category_id) === String(c.id) || p.category_slug === c.slug).length;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`chip ${productCatFilter === c.slug ? 'active' : ''}`}
+                    onClick={() => setProductCatFilter(c.slug)}
+                  >
+                    {c.name} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
@@ -747,8 +840,8 @@ export default function AdminPage() {
                         <input
                           type="checkbox"
                           aria-label="Select all products"
-                          checked={products.length > 0 && products.every((p) => selectedProducts.includes(p.id))}
-                          onChange={() => toggleSelectAll(products, selectedProducts, setSelectedProducts)}
+                          checked={products.length > 0 && products.filter((p) => productCatFilter === 'all' || p.category_slug === productCatFilter).every((p) => selectedProducts.includes(p.id))}
+                          onChange={() => toggleSelectAll(products.filter((p) => productCatFilter === 'all' || p.category_slug === productCatFilter), selectedProducts, setSelectedProducts)}
                         />
                       </th>
                     )}
@@ -756,7 +849,7 @@ export default function AdminPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {products.map((p) => {
+                  {products.filter((p) => productCatFilter === 'all' || p.category_slug === productCatFilter).map((p) => {
                     const draft = getRowDraft(p);
                     const isDirty = Boolean(rowDrafts[p.id]) && (
                       Number(draft.price) !== Number(p.price) ||
@@ -898,6 +991,29 @@ export default function AdminPage() {
                 </button>
               )}
             </div>
+            <div className="chip-row" style={{ marginBottom: 14 }}>
+              <button
+                type="button"
+                className={`chip ${productCatFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setProductCatFilter('all')}
+              >
+                All ({products.length})
+              </button>
+              {categories.map((c) => {
+                const count = products.filter((p) => String(p.category_id) === String(c.id) || p.category_slug === c.slug).length;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`chip ${productCatFilter === c.slug ? 'active' : ''}`}
+                    onClick={() => setProductCatFilter(c.slug)}
+                  >
+                    {c.name} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
@@ -968,11 +1084,57 @@ export default function AdminPage() {
           <>
             <h1 style={{ fontSize: '1.85rem', marginBottom: 18 }}>Customers (Registered &amp; Guest)</h1>
             <div className="grid grid-2">
-              <div className="table-wrap">
+              <div className="chip-row" style={{ marginBottom: 14 }}>
+              <button
+                type="button"
+                className={`chip ${productCatFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setProductCatFilter('all')}
+              >
+                All ({products.length})
+              </button>
+              {categories.map((c) => {
+                const count = products.filter((p) => String(p.category_id) === String(c.id) || p.category_slug === c.slug).length;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`chip ${productCatFilter === c.slug ? 'active' : ''}`}
+                    onClick={() => setProductCatFilter(c.slug)}
+                  >
+                    {c.name} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="table-wrap">
                 <div style={{ padding: '12px 16px', fontWeight: 700, borderBottom: '1px solid var(--border)' }}>Registered Accounts</div>
                 <table className="data-table"><thead><tr><th>Name</th><th>Orders</th><th>Spent</th></tr></thead><tbody>{customers.registered.map((c) => <tr key={c.id}><td><strong>{c.name}</strong><div style={{ fontSize: '0.78rem' }}>{c.email}</div></td><td>{c.order_count}</td><td>{formatINR(c.total_spent)}</td></tr>)}</tbody></table>
               </div>
-              <div className="table-wrap">
+              <div className="chip-row" style={{ marginBottom: 14 }}>
+              <button
+                type="button"
+                className={`chip ${productCatFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setProductCatFilter('all')}
+              >
+                All ({products.length})
+              </button>
+              {categories.map((c) => {
+                const count = products.filter((p) => String(p.category_id) === String(c.id) || p.category_slug === c.slug).length;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`chip ${productCatFilter === c.slug ? 'active' : ''}`}
+                    onClick={() => setProductCatFilter(c.slug)}
+                  >
+                    {c.name} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="table-wrap">
                 <div style={{ padding: '12px 16px', fontWeight: 700, borderBottom: '1px solid var(--border)' }}>Guest Customers</div>
                 <table className="data-table"><thead><tr><th>Name</th><th>Phone</th><th>Spent</th></tr></thead><tbody>{customers.guests.map((g, i) => <tr key={i}><td><strong>{g.name}</strong></td><td>{g.phone}</td><td>{formatINR(g.total_spent)}</td></tr>)}</tbody></table>
               </div>
@@ -983,6 +1145,29 @@ export default function AdminPage() {
         {tab === 'payments' && (
           <>
             <h1 style={{ fontSize: '1.85rem', marginBottom: 18 }}>Payments &amp; Transactions</h1>
+            <div className="chip-row" style={{ marginBottom: 14 }}>
+              <button
+                type="button"
+                className={`chip ${productCatFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setProductCatFilter('all')}
+              >
+                All ({products.length})
+              </button>
+              {categories.map((c) => {
+                const count = products.filter((p) => String(p.category_id) === String(c.id) || p.category_slug === c.slug).length;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`chip ${productCatFilter === c.slug ? 'active' : ''}`}
+                    onClick={() => setProductCatFilter(c.slug)}
+                  >
+                    {c.name} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="table-wrap">
               <table className="data-table">
                 <thead><tr><th>Order</th><th>Customer</th><th>Gateway</th><th>Payment ID</th><th>Amount</th><th>Status</th></tr></thead>
@@ -1005,8 +1190,54 @@ export default function AdminPage() {
               </div>
             </form>
             <div className="grid grid-2">
-              <div className="table-wrap"><table className="data-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead><tbody>{staff.map((s) => <tr key={s.id}><td><strong>{s.name}</strong></td><td>{s.email}</td><td><span className="badge badge-teal">{s.role}</span></td></tr>)}</tbody></table></div>
-              <div className="table-wrap"><table className="data-table"><thead><tr><th>Actor</th><th>Action</th><th>Details</th></tr></thead><tbody>{logs.slice(0, 12).map((l) => <tr key={l.id}><td>{l.actor_name}</td><td><strong>{l.action}</strong></td><td>{l.details}</td></tr>)}</tbody></table></div>
+              <div className="chip-row" style={{ marginBottom: 14 }}>
+              <button
+                type="button"
+                className={`chip ${productCatFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setProductCatFilter('all')}
+              >
+                All ({products.length})
+              </button>
+              {categories.map((c) => {
+                const count = products.filter((p) => String(p.category_id) === String(c.id) || p.category_slug === c.slug).length;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`chip ${productCatFilter === c.slug ? 'active' : ''}`}
+                    onClick={() => setProductCatFilter(c.slug)}
+                  >
+                    {c.name} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="table-wrap"><table className="data-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead><tbody>{staff.map((s) => <tr key={s.id}><td><strong>{s.name}</strong></td><td>{s.email}</td><td><span className="badge badge-teal">{s.role}</span></td></tr>)}</tbody></table></div>
+              <div className="chip-row" style={{ marginBottom: 14 }}>
+              <button
+                type="button"
+                className={`chip ${productCatFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setProductCatFilter('all')}
+              >
+                All ({products.length})
+              </button>
+              {categories.map((c) => {
+                const count = products.filter((p) => String(p.category_id) === String(c.id) || p.category_slug === c.slug).length;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`chip ${productCatFilter === c.slug ? 'active' : ''}`}
+                    onClick={() => setProductCatFilter(c.slug)}
+                  >
+                    {c.name} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="table-wrap"><table className="data-table"><thead><tr><th>Actor</th><th>Action</th><th>Details</th></tr></thead><tbody>{logs.slice(0, 12).map((l) => <tr key={l.id}><td>{l.actor_name}</td><td><strong>{l.action}</strong></td><td>{l.details}</td></tr>)}</tbody></table></div>
             </div>
           </>
         )}
