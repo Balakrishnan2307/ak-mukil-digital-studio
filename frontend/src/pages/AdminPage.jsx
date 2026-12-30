@@ -643,12 +643,14 @@ export default function AdminPage() {
                           <label>{isMakeup ? 'Package Price (₹) *' : 'Price (₹) *'}</label>
                           <input className="input" type="number" required placeholder="Price ₹" value={newProd.price} onChange={(e) => setNewProd({ ...newProd, price: e.target.value })} />
                         </div>
-                        <div className="form-field">
-                          <label>{isMakeup ? 'Available Slots' : 'Stock Qty'}</label>
-                          <input className="input" type="number" placeholder={isMakeup ? 'e.g. 10' : 'Stock Qty'} value={newProd.stock_qty} onChange={(e) => setNewProd({ ...newProd, stock_qty: e.target.value })} />
-                        </div>
                         {!isMakeup && (
-                          <div className="form-field"><label>Low Stock Threshold</label><input className="input" type="number" placeholder="Low Stock Threshold" value={newProd.low_stock_threshold} onChange={(e) => setNewProd({ ...newProd, low_stock_threshold: e.target.value })} /></div>
+                          <>
+                            <div className="form-field">
+                              <label>Stock Qty</label>
+                              <input className="input" type="number" placeholder="Stock Qty" value={newProd.stock_qty} onChange={(e) => setNewProd({ ...newProd, stock_qty: e.target.value })} />
+                            </div>
+                            <div className="form-field"><label>Low Stock Threshold</label><input className="input" type="number" placeholder="Low Stock Threshold" value={newProd.low_stock_threshold} onChange={(e) => setNewProd({ ...newProd, low_stock_threshold: e.target.value })} /></div>
+                          </>
                         )}
                         <div className="form-field">
                           <label>{isMakeup ? 'Makeup Details (Hairdo, Saree Draping, etc.)' : 'Description'}</label>
@@ -1070,7 +1072,46 @@ export default function AdminPage() {
               </div>
             </form>
             <div className="grid grid-2">
-              <div className="table-wrap"><table className="data-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead><tbody>{staff.map((s) => <tr key={s.id}><td><strong>{s.name}</strong></td><td>{s.email}</td><td><span className="badge badge-teal">{s.role}</span></td></tr>)}</tbody></table></div>
+              <div className="table-wrap"><table className="data-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Action</th></tr></thead><tbody>{staff.map((s) => (
+                <tr key={s.id}>
+                  <td><strong>{s.name}</strong></td>
+                  <td>{s.email}</td>
+                  <td>
+                    <select
+                      className="select"
+                      style={{ minWidth: 110, padding: '4px 8px', fontSize: '0.8rem' }}
+                      value={s.role}
+                      onChange={async (e) => {
+                        await apiRequest(`/api/admin/staff/${s.id}`, { method: 'PUT', body: { role: e.target.value } });
+                        notify('Staff role updated!');
+                        load('staff');
+                      }}
+                    >
+                      <option value="staff">Staff</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      disabled={String(s.id) === String(user.id)}
+                      onClick={async () => {
+                        if (!window.confirm(`Delete staff ${s.name}?`)) return;
+                        try {
+                          await apiRequest(`/api/admin/staff/${s.id}`, { method: 'DELETE' });
+                          notify('Staff deleted!');
+                          load('staff');
+                        } catch (err) {
+                          notify(err.message, 'error');
+                        }
+                      }}
+                    >
+                      <Trash2 size={14} /> Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}</tbody></table></div>
               <div className="table-wrap"><table className="data-table"><thead><tr><th>Actor</th><th>Action</th><th>Details</th></tr></thead><tbody>{logs.slice(0, 12).map((l) => <tr key={l.id}><td>{l.actor_name}</td><td><strong>{l.action}</strong></td><td>{l.details}</td></tr>)}</tbody></table></div>
             </div>
           </>
