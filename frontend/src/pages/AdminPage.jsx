@@ -311,7 +311,28 @@ export default function AdminPage() {
       <main className="admin-main">
         {tab === 'reports' && reports && (
           <>
-            <h1 style={{ fontSize: '1.9rem', marginBottom: 20 }}>Reports &amp; Overview <span className="badge badge-success" style={{ verticalAlign: 'middle', marginLeft: 8 }}>MongoDB + Node.js</span></h1>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
+              <h1 style={{ fontSize: '1.9rem', margin: 0 }}>Reports &amp; Overview <span className="badge badge-success" style={{ verticalAlign: 'middle', marginLeft: 8 }}>MongoDB + Node.js</span></h1>
+              {user.role === 'admin' && (
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={async () => {
+                    const ok = window.confirm('Clear ALL orders, payments, enquiries & logs from Reports? Any linked Shiprocket orders will also be cancelled. This cannot be undone.');
+                    if (!ok) return;
+                    try {
+                      const res = await apiRequest('/api/admin/reports/reset', { method: 'POST' });
+                      notify(`Reports cleared! (${res.deleted_orders} orders, ${res.shiprocket_cancelled} Shiprocket cancelled)`);
+                      load('reports');
+                    } catch (err) {
+                      notify(err.message, 'error');
+                    }
+                  }}
+                >
+                  <Trash2 size={14} /> Clear All Reports &amp; Orders
+                </button>
+              )}
+            </div>
             <div className="kpi-grid">
               <div className="kpi-card"><span>Paid Sales</span><strong>{formatINR(reports.stats.totalSales)}</strong></div>
               <div className="kpi-card"><span>Total Orders</span><strong>{reports.stats.totalOrders}</strong></div>
@@ -342,7 +363,7 @@ export default function AdminPage() {
             <h1 style={{ fontSize: '1.85rem', marginBottom: 18 }}>Orders &amp; Custom Print Workflow</h1>
             <div className="table-wrap">
               <table className="data-table">
-                <thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Order Status</th><th>Print Stage</th><th>Payment</th><th>Shiprocket</th><th>Notes</th></tr></thead>
+                <thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Order Status</th><th>Print Stage</th><th>Payment</th><th>Shiprocket</th><th>Notes</th><th>Delete</th></tr></thead>
                 <tbody>
                   {orders.map((o) => (
                     <tr key={o.id}>
@@ -400,6 +421,38 @@ export default function AdminPage() {
                       </td>
                       <td>
                         <input className="input" style={{ padding: '5px 8px', fontSize: '0.8rem', minWidth: 140 }} defaultValue={o.internal_notes || ''} placeholder="Internal note" onBlur={async (e) => { await apiRequest(`/api/admin/orders/${o.id}`, { method: 'PATCH', body: { internal_notes: e.target.value } }); }} />
+                      </td>
+                      <td>
+                        {user.role === 'admin' && (
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            style={{ padding: '6px 10px' }}
+                            title="Delete order (also cancels in Shiprocket)"
+                            onClick={async () => {
+                              const ok = window.confirm(
+                                o.shiprocket_order_id
+                                  ? `Delete order ${o.order_code}? It will also be cancelled in Shiprocket.`
+                                  : `Delete order ${o.order_code}?`
+                              );
+                              if (!ok) return;
+                              try {
+                                const res = await apiRequest(`/api/admin/orders/${o.id}`, { method: 'DELETE' });
+                                const srNote = res.shiprocket?.cancelled
+                                  ? ' & cancelled in Shiprocket'
+                                  : res.shiprocket?.error
+                                    ? ` (Shiprocket: ${res.shiprocket.error})`
+                                    : '';
+                                notify(`Deleted ${o.order_code}${srNote}`);
+                                load('orders');
+                              } catch (err) {
+                                notify(err.message, 'error');
+                              }
+                            }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}

@@ -41,6 +41,28 @@ router.get('/reports', async (_req, res) => {
   });
 });
 
+// Clear all orders, payments, enquiries & audit logs (and cancel linked Shiprocket orders)
+router.post('/reports/reset', requireRole('admin'), async (req, res) => {
+  const ordersWithSr = await Order.find({ shiprocket_order_id: { $nin: ['', null] } }).lean();
+  let shiprocketCancelled = 0;
+  for (const ord of ordersWithSr) {
+    const r = await shiprocket.cancelShipment(ord.shiprocket_order_id);
+    if (r?.cancelled) shiprocketCancelled += 1;
+  }
+  const deletedOrders = await Order.deleteMany({});
+  const deletedPayments = await Payment.deleteMany({});
+  const deletedEnquiries = await Enquiry.deleteMany({});
+  await AuditLog.deleteMany({});
+  await logAudit(req.user, 'RESET', 'reports', `Cleared ${deletedOrders.deletedCount} orders, ${deletedPayments.deletedCount} payments, ${deletedEnquiries.deletedCount} enquiries`);
+  res.json({
+    ok: true,
+    deleted_orders: deletedOrders.deletedCount,
+    deleted_payments: deletedPayments.deletedCount,
+    deleted_enquiries: deletedEnquiries.deletedCount,
+    shiprocket_cancelled: shiprocketCancelled,
+  });
+});
+
 router.post('/upload', handleUpload('file'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded.' });
   res.status(201).json({ file_path: `/uploads/${req.file.filename}` });
@@ -161,6 +183,25 @@ router.post('/orders/:id/shiprocket', async (req, res) => {
   } catch (err) {
     res.status(502).json({ error: err.message || 'Shiprocket failed.' });
   }
+});
+
+// Delete Order (also cancels in Shiprocket if linked & removes related payments)
+router.delete('/orders/:id', requireRole('admin'), async (req, res) => {
+  const order = await Order.findById(req.params.id);
+  if (!order) return res.status(404).json({ error: 'Order not found.' });
+
+  let srResult = null;
+  if (order.shiprocket_order_id) {
+    srResult = await shiprocket.cancelShipment(order.shiprocket_order_id);
+  }
+  await Payment.deleteMany({ order: order._id });
+  await Order.findByIdAndDelete(order._id);
+  await logAudit(req.user, 'DELETE', 'order', `${order.order_code}${order.shiprocket_order_id ? ' (+ Shiprocket cancel attempted)' : ''}`);
+  res.json({
+    ok: true,
+    order_code: order.order_code,
+    shiprocket: srResult,
+  });
 });
 
 router.get('/enquiries', async (_req, res) => {

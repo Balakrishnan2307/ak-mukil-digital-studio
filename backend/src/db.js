@@ -132,59 +132,7 @@ async function seedDatabase() {
     ]);
   }
 
-  // 7. Sample Order & Enquiry
-  if (await Order.countDocuments() === 0) {
-    const frameProd = await Product.findOne({ sku: 'FRM-GLD-812' });
-    const order = await Order.create({
-      order_code: 'ORD-2026-1001',
-      customer_name: 'Divya Bharathi',
-      phone: '+91 98421 11223',
-      email: 'divya@example.com',
-      delivery_type: 'Local Pickup',
-      subtotal: 550,
-      delivery_charge: 0,
-      discount: 0,
-      total_amount: 550,
-      order_status: 'Processing',
-      production_stage: 'In Production',
-      payment_method: 'razorpay',
-      payment_status: 'Paid',
-      customer_notes: 'Please gift wrap the frame',
-      items: [{
-        product_id: frameProd ? frameProd._id : null,
-        item_name: 'Antique Gold Custom Frame (8×12)',
-        quantity: 1,
-        unit_price: 550,
-        customisation: { option: '8×12 in', orientation: 'Portrait' },
-      }],
-    });
-    await Payment.create({
-      order: order._id,
-      order_code: order.order_code,
-      customer_name: order.customer_name,
-      gateway: 'razorpay',
-      gateway_order_id: 'order_sample_1001',
-      gateway_payment_id: 'pay_sample_1001',
-      amount: 550,
-      status: 'Paid',
-      verified_at: new Date(),
-    });
-  }
-
-  if (await Enquiry.countDocuments() === 0) {
-    await Enquiry.create({
-      enquiry_code: 'ENQ-2026-1001',
-      customer_name: 'Keerthana S.',
-      phone: '+91 97890 44556',
-      email: 'keerthana@example.com',
-      category: 'Wedding Makeup',
-      event_date: '2027-02-14',
-      preferred_time: '6:00 AM',
-      venue: 'Sirugambur, Trichy',
-      message: 'Looking for Bridal HD Makeup + saree draping availability check.',
-      status: 'New',
-    });
-  }
+  // Sample orders & enquiries are intentionally NOT auto-seeded so reports stay clean.
 }
 
 module.exports = { connectDatabase, getConnectionMode, logAudit };

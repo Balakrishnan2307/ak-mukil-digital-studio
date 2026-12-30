@@ -11,7 +11,6 @@ import {
   Mail,
   Truck,
   Store,
-  Sparkles,
   Banknote,
   Lock,
   MapPin,
@@ -19,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest, formatINR, buildWhatsAppUrl } from '../lib/api';
-import OrderTruckButton from '../components/OrderTruckButton';
+import OrderSuccessOverlay from '../components/OrderSuccessOverlay';
 
 export default function CheckoutPage() {
   const { cart, cartSubtotal, clearCart, settings, user, notify } = useApp();
@@ -38,7 +37,8 @@ export default function CheckoutPage() {
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [discount, setDiscount] = useState(0);
-  const [truckStatus, setTruckStatus] = useState('idle'); // 'idle' | 'animating' | 'done'
+  const [placing, setPlacing] = useState(false);
+  const [overlayOrder, setOverlayOrder] = useState(null);
   const [paying, setPaying] = useState(false);
   const [order, setOrder] = useState(null);
   const [paymentMeta, setPaymentMeta] = useState({ paymentId: '', receiptEmailSent: false });
@@ -71,42 +71,33 @@ export default function CheckoutPage() {
   async function placeOrder(e) {
     e.preventDefault();
     setErr('');
-    setTruckStatus('animating');
-
-    const animDelay = new Promise((resolve) => setTimeout(resolve, 2100));
+    setPlacing(true);
     try {
       const fullAddress = form.address.trim()
         ? [form.address.trim(), form.city.trim(), form.state.trim()].filter(Boolean).join(', ') + (form.pincode.trim() ? ` - ${form.pincode.trim()}` : '')
         : '';
 
-      const [res] = await Promise.all([
-        apiRequest('/api/orders', {
-          method: 'POST',
-          body: {
-            ...form,
-            address: fullAddress,
-            coupon_code: appliedCoupon || '',
-            items: cart.map((i) => ({
-              product_id: i.product_id,
-              quantity: i.quantity,
-              customisation: i.customisation,
-              attachment_path: i.attachment_path,
-            })),
-          },
-        }),
-        animDelay,
-      ]);
+      const res = await apiRequest('/api/orders', {
+        method: 'POST',
+        body: {
+          ...form,
+          address: fullAddress,
+          coupon_code: appliedCoupon || '',
+          items: cart.map((i) => ({
+            product_id: i.product_id,
+            quantity: i.quantity,
+            customisation: i.customisation,
+            attachment_path: i.attachment_path,
+          })),
+        },
+      });
 
-      setTruckStatus('done');
+      setOverlayOrder(res.order);
       notify(`Order ${res.order.order_code} placed!`);
-      setTimeout(() => {
-        setOrder(res.order);
-        clearCart();
-        setTruckStatus('idle');
-      }, 650);
     } catch (e2) {
-      setTruckStatus('idle');
       setErr(e2.message);
+    } finally {
+      setPlacing(false);
     }
   }
 
@@ -195,6 +186,18 @@ export default function CheckoutPage() {
 
   return (
     <>
+      <OrderSuccessOverlay
+        visible={Boolean(overlayOrder)}
+        orderCode={overlayOrder?.order_code}
+        totalAmount={overlayOrder?.total_amount}
+        onComplete={() => {
+          if (overlayOrder) {
+            setOrder(overlayOrder);
+            setOverlayOrder(null);
+            clearCart();
+          }
+        }}
+      />
       {/* MODERN LIGHT STEPPER HEADER */}
       <section className="checkout-hero">
         <div className="container">
@@ -408,9 +411,8 @@ export default function CheckoutPage() {
 
                   <div className="option-cards">
                     {[
-                      { id: 'Delivery', title: 'Home Delivery', sub: deliveryCharge === 0 ? 'Free Shipping' : `₹${deliveryCharge} via Shiprocket`, Icon: Truck },
-                      { id: 'Local Pickup', title: 'Store Pickup', sub: 'Free · Sirugambur', Icon: Store },
-                      { id: 'Service at Venue', title: 'At Venue', sub: 'Makeup Bookings', Icon: Sparkles },
+                      { id: 'Delivery', title: 'Home Delivery', sub: deliveryCharge === 0 ? 'Free Shipping' : `₹${deliveryCharge} flat (Shiprocket)`, Icon: Truck },
+                      { id: 'Local Pickup', title: 'Store Pickup', sub: 'Free · Sirugambur Studio', Icon: Store },
                     ].map(({ id, title, sub, Icon }) => (
                       <button
                         key={id}
@@ -428,11 +430,9 @@ export default function CheckoutPage() {
                   <div className="form-grid">
                     <div className="form-field full">
                       <label>
-                        {form.delivery_type === 'Service at Venue'
-                          ? 'Venue Address *'
-                          : form.delivery_type === 'Delivery'
-                            ? 'Shipping Address (Door No, Street, Landmark) *'
-                            : 'Address (Optional for Local Pickup)'}
+                        {form.delivery_type === 'Delivery'
+                          ? 'Shipping Address (Door No, Street, Landmark) *'
+                          : 'Address (Optional for Local Pickup)'}
                       </label>
                       <textarea
                         className="textarea"
@@ -552,12 +552,15 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                {/* Animated Lorry Place Order Button */}
-                <OrderTruckButton
+                <button
                   type="submit"
-                  status={truckStatus}
-                  label={`Place Order · ${formatINR(total)}`}
-                />
+                  className="btn btn-primary"
+                  style={{ width: '100%', padding: '16px 24px', fontSize: '1rem' }}
+                  disabled={placing}
+                >
+                  <Truck size={18} />
+                  {placing ? 'Placing Your Order…' : `Place Order · ${formatINR(total)}`}
+                </button>
 
                 {form.delivery_type === 'Delivery' && autoShipEnabled && (
                   <div style={{ marginTop: 12, fontSize: '0.76rem', color: 'var(--brand)', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>

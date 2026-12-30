@@ -130,4 +130,34 @@ async function createShipment(order, items) {
   };
 }
 
-module.exports = { isConfigured, createShipment };
+async function cancelShipment(shiprocketOrderId) {
+  const idStr = String(shiprocketOrderId || '').trim();
+  if (!idStr) return { skipped: true, reason: 'no_id' };
+  if (!isConfigured() || idStr.startsWith('SR-ORD-')) {
+    return { cancelled: true, mode: 'demo' };
+  }
+  const numericId = Number(idStr);
+  if (!Number.isFinite(numericId)) {
+    return { skipped: true, reason: 'non_numeric_id' };
+  }
+  try {
+    const token = await getToken();
+    const res = await fetch(`${BASE_URL}/orders/cancel`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ ids: [numericId] }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { cancelled: false, error: data.message || `Shiprocket cancel HTTP ${res.status}` };
+    }
+    return { cancelled: true, mode: 'live', message: data.message || 'Cancelled in Shiprocket' };
+  } catch (err) {
+    return { cancelled: false, error: err.message };
+  }
+}
+
+module.exports = { isConfigured, createShipment, cancelShipment };
