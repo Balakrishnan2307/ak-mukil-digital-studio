@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { LayoutDashboard, Package, ShoppingCart, AlertTriangle, Users, CreditCard, ShieldCheck, Settings, LogOut, Plus, Trash2, Inbox, Eye, EyeOff, Pencil, X, RefreshCw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest, formatINR } from '../lib/api';
@@ -610,12 +610,53 @@ export default function AdminPage() {
                 }}
               >
                 <div className="form-grid">
-                  <div className="form-field"><label>Product Name *</label><input className="input" required placeholder="Product name" value={newProd.name} onChange={(e) => setNewProd({ ...newProd, name: e.target.value })} /></div>
-                  <div className="form-field"><label>Category</label><select className="select" value={newProd.category_id} onChange={(e) => setNewProd({ ...newProd, category_id: e.target.value })}>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
-                  <div className="form-field"><label>Price (₹) *</label><input className="input" type="number" required placeholder="Price ₹" value={newProd.price} onChange={(e) => setNewProd({ ...newProd, price: e.target.value })} /></div>
-                  <div className="form-field"><label>Stock Qty</label><input className="input" type="number" placeholder="Stock Qty" value={newProd.stock_qty} onChange={(e) => setNewProd({ ...newProd, stock_qty: e.target.value })} /></div>
-                  <div className="form-field"><label>Low Stock Threshold</label><input className="input" type="number" placeholder="Low Stock Threshold" value={newProd.low_stock_threshold} onChange={(e) => setNewProd({ ...newProd, low_stock_threshold: e.target.value })} /></div>
-                  <div className="form-field"><label>Description</label><input className="input" placeholder="Short product description" value={newProd.description} onChange={(e) => setNewProd({ ...newProd, description: e.target.value })} /></div>
+                  {(() => {
+                    const selCat = categories.find((c) => String(c.id) === String(newProd.category_id));
+                    const isMakeup = selCat?.name?.toLowerCase().includes('makeup');
+                    return (
+                      <>
+                        <div className="form-field">
+                          <label>{isMakeup ? 'Makeup Package Name *' : 'Product Name *'}</label>
+                          <input className="input" required placeholder={isMakeup ? 'e.g. Bridal HD Makeup' : 'Product name'} value={newProd.name} onChange={(e) => setNewProd({ ...newProd, name: e.target.value })} />
+                        </div>
+                        <div className="form-field">
+                          <label>Category</label>
+                          <select
+                            className="select"
+                            value={newProd.category_id}
+                            onChange={(e) => {
+                              const cid = e.target.value;
+                              const cat = categories.find((c) => String(c.id) === String(cid));
+                              const makeup = cat?.name?.toLowerCase().includes('makeup');
+                              setNewProd({
+                                ...newProd,
+                                category_id: cid,
+                                item_type: makeup ? 'service' : 'product',
+                                image: makeup ? '/images/makeup-services.jpg' : newProd.image,
+                              });
+                            }}
+                          >
+                            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                          </select>
+                        </div>
+                        <div className="form-field">
+                          <label>{isMakeup ? 'Package Price (₹) *' : 'Price (₹) *'}</label>
+                          <input className="input" type="number" required placeholder="Price ₹" value={newProd.price} onChange={(e) => setNewProd({ ...newProd, price: e.target.value })} />
+                        </div>
+                        <div className="form-field">
+                          <label>{isMakeup ? 'Available Slots' : 'Stock Qty'}</label>
+                          <input className="input" type="number" placeholder={isMakeup ? 'e.g. 10' : 'Stock Qty'} value={newProd.stock_qty} onChange={(e) => setNewProd({ ...newProd, stock_qty: e.target.value })} />
+                        </div>
+                        {!isMakeup && (
+                          <div className="form-field"><label>Low Stock Threshold</label><input className="input" type="number" placeholder="Low Stock Threshold" value={newProd.low_stock_threshold} onChange={(e) => setNewProd({ ...newProd, low_stock_threshold: e.target.value })} /></div>
+                        )}
+                        <div className="form-field">
+                          <label>{isMakeup ? 'Makeup Details (Hairdo, Saree Draping, etc.)' : 'Description'}</label>
+                          <input className="input" placeholder={isMakeup ? 'e.g. HD bridal look, hairdo & saree draping' : 'Short product description'} value={newProd.description} onChange={(e) => setNewProd({ ...newProd, description: e.target.value })} />
+                        </div>
+                      </>
+                    );
+                  })()}
                   <div className="form-field">
                     <label>Upload Product Image (JPG, PNG, WebP)</label>
                     <input
