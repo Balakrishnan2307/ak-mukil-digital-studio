@@ -34,9 +34,12 @@ function extractPincode(address) {
 }
 
 let cachedPickupLocation = null;
+let cachedPickupPincode = null;
 
-async function resolvePickupLocation(token) {
-  if (cachedPickupLocation) return cachedPickupLocation;
+async function resolvePickupInfo(token) {
+  if (cachedPickupLocation && cachedPickupPincode) {
+    return { location: cachedPickupLocation, pincode: cachedPickupPincode };
+  }
   try {
     const res = await fetch(`${BASE_URL}/settings/company/pickup`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -45,14 +48,92 @@ async function resolvePickupLocation(token) {
     const list = data?.data?.shipping_address || [];
     if (list.length > 0) {
       const exact = list.find((a) => a.pickup_location === SHIPROCKET_PICKUP_LOCATION);
-      const chosen = exact ? exact.pickup_location : list[0].pickup_location;
-      if (chosen) {
-        cachedPickupLocation = chosen;
-        return chosen;
+      const chosen = exact || list[0];
+      if (chosen?.pickup_location) {
+        cachedPickupLocation = chosen.pickup_location;
+        cachedPickupPincode = String(chosen.pin_code || '621213');
+        return { location: cachedPickupLocation, pincode: cachedPickupPincode };
       }
     }
   } catch { /* fallback below */ }
-  return SHIPROCKET_PICKUP_LOCATION || 'work';
+  return { location: SHIPROCKET_PICKUP_LOCATION || 'work', pincode: '621213' };
+}
+
+async function resolvePickupLocation(token) {
+  const info = await resolvePickupInfo(token);
+  return info.location;
+}
+
+async function getCourierRates({ deliveryPincode, weightKg = 0.5, cod = false }) {
+  const cleanPin = String(deliveryPincode || '').replace(/\D/g, '').slice(0, 6);
+  if (cleanPin.length !== 6) {
+    throw new Error('Please enter a valid 6-digit pincode.');
+  }
+  if (!isConfigured()) {
+    return {
+      mode: 'demo',
+      serviceable: true,
+      pickup_pincode: '621213',
+      delivery_pincode: cleanPin,
+      weight_kg: weightKg,
+      recommended: {
+        courier_company_id: 0,
+        courier_name: 'ST Courier (Demo)',
+        rate: 60,
+        etd: '3-5 days',
+      },
+      couriers: [
+        { courier_company_id: 0, courier_name: 'ST Courier (Demo)', rate: 60, etd: '3-5 days' },
+      ],
+    };
+  }
+
+  const token = await getToken();
+  const pickup = await resolvePickupInfo(token);
+  const url = `${BASE_URL}/courier/serviceability/?pickup_postcode=${encodeURIComponent(pickup.pincode)}&delivery_postcode=${encodeURIComponent(cleanPin)}&weight=${encodeURIComponent(weightKg)}&cod=${cod ? 1 : 0}`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || 'Unable to fetch Shiprocket shipping rates.');
+  }
+
+  const companies = data?.data?.available_courier_companies || [];
+  if (companies.length === 0) {
+    return {
+      mode: 'live',
+      serviceable: false,
+      pickup_pincode: pickup.pincode,
+      delivery_pincode: cleanPin,
+      weight_kg: weightKg,
+      recommended: null,
+      couriers: [],
+      message: `Delivery not serviceable to pincode ${cleanPin}.`,
+    };
+  }
+
+  const mapped = companies
+    .map((c) => ({
+      courier_company_id: c.courier_company_id,
+      courier_name: c.courier_name,
+      rate: Math.ceil(Number(c.rate || c.freight_charge || 0)),
+      etd: c.etd || c.estimated_delivery_days || '3-6 days',
+      rating: c.rating || 0,
+    }))
+    .filter((c) => c.rate > 0)
+    .sort((a, b) => a.rate - b.rate);
+
+  const recommended = mapped[0] || null;
+  return {
+    mode: 'live',
+    serviceable: Boolean(recommended),
+    pickup_pincode: pickup.pincode,
+    delivery_pincode: cleanPin,
+    weight_kg: weightKg,
+    recommended,
+    couriers: mapped.slice(0, 4),
+  };
 }
 
 async function createShipment(order, items) {
@@ -160,4 +241,4 @@ async function cancelShipment(shiprocketOrderId) {
   }
 }
 
-module.exports = { isConfigured, createShipment, cancelShipment };
+module.exports = { isConfigured, createShipment, cancelShipment, getCourierRates };

@@ -156,6 +156,23 @@ router.post('/coupons/validate', async (req, res) => {
   res.json({ code: result.coupon.code, discount: result.discount });
 });
 
+// Live Shiprocket Courier Rate Check by customer pincode
+router.post('/shipping/rate', async (req, res) => {
+  const pincode = String(req.body.pincode || '').replace(/\D/g, '').slice(0, 6);
+  if (pincode.length !== 6) {
+    return res.status(400).json({ error: 'Please enter a valid 6-digit pincode.' });
+  }
+  const itemCount = Math.max(1, Math.floor(Number(req.body.item_count || 1)));
+  const weightKg = Math.max(0.5, Math.min(10, Number((itemCount * 0.5).toFixed(2))));
+  const cod = Boolean(req.body.cod);
+  try {
+    const data = await shiprocket.getCourierRates({ deliveryPincode: pincode, weightKg, cod });
+    res.json({ ok: true, ...data });
+  } catch (err) {
+    res.status(502).json({ error: err.message || 'Unable to fetch shipping rate.' });
+  }
+});
+
 router.post('/enquiries', handleUpload('attachment'), async (req, res) => {
   if (req.body.website_url) return res.json({ ok: true, enquiry_code: 'IGNORED' });
   const customer_name = String(req.body.customer_name || '').trim();
@@ -220,7 +237,35 @@ router.post('/orders', optionalAuth, async (req, res) => {
   const discount = couponRes.coupon ? couponRes.discount : 0;
   const settings = await getSettingsObj();
   const freeAbove = Number(settings.free_delivery_above || 999);
-  const delivery_charge = delivery_type === 'Delivery' && subtotal < freeAbove ? Number(settings.delivery_charge || 60) : 0;
+  let delivery_charge = 0;
+  let selectedCourierName = '';
+  if (delivery_type === 'Delivery' && subtotal < freeAbove) {
+    delivery_charge = Number(settings.delivery_charge || 60);
+    const pinMatch = String(req.body.pincode || address || '').match(/\b\d{6}\b/);
+    if (pinMatch && shiprocket.isConfigured()) {
+      try {
+        const totalQty = verifiedItems.reduce((s, i) => s + Number(i.quantity || 1), 0);
+        const weightKg = Math.max(0.5, Math.min(10, Number((totalQty * 0.5).toFixed(2))));
+        const rateInfo = await shiprocket.getCourierRates({
+          deliveryPincode: pinMatch[0],
+          weightKg,
+          cod: payment_method === 'cod',
+        });
+        if (rateInfo.serviceable && rateInfo.couriers?.length > 0) {
+          const requestedCourierId = Number(req.body.courier_company_id || 0);
+          const chosen = requestedCourierId
+            ? rateInfo.couriers.find((c) => Number(c.courier_company_id) === requestedCourierId) || rateInfo.recommended
+            : rateInfo.recommended;
+          if (chosen && chosen.rate > 0) {
+            delivery_charge = Number(chosen.rate);
+            selectedCourierName = chosen.courier_name || '';
+          }
+        }
+      } catch (err) {
+        console.warn('[Live Shiprocket rate fallback to flat fee]', err.message);
+      }
+    }
+  }
   const total_amount = Math.max(0, subtotal + delivery_charge - discount);
   const order_code = makeCode('ORD');
   const hasCustom = verifiedItems.some((i) => i.attachment_path || Object.keys(i.customisation || {}).length > 0);
@@ -234,6 +279,7 @@ router.post('/orders', optionalAuth, async (req, res) => {
     order_status: payment_method === 'cod' ? 'Processing' : 'Pending payment',
     production_stage: hasCustom ? 'Design Received' : 'In Production',
     payment_method, payment_status: 'Pending',
+    courier_name: selectedCourierName,
     items: verifiedItems.map(({ track_stock, ...rest }) => rest),
   });
 

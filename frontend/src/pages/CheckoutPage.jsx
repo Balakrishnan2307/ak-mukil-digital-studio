@@ -44,13 +44,66 @@ export default function CheckoutPage() {
   const [paymentMeta, setPaymentMeta] = useState({ paymentId: '', receiptEmailSent: false });
   const [err, setErr] = useState('');
   const [rzpReady, setRzpReady] = useState(false);
+  const [rateLoading, setRateLoading] = useState(false);
+  const [rateInfo, setRateInfo] = useState(null);
+  const [rateErr, setRateErr] = useState('');
+  const [selectedCourierId, setSelectedCourierId] = useState(null);
 
   useEffect(() => {
     apiRequest('/api/health').then((h) => setRzpReady(Boolean(h?.razorpay_configured))).catch(() => {});
   }, []);
 
+  const totalItemQty = cart.reduce((s, i) => s + Number(i.quantity || 1), 0);
+
+  // Live Shiprocket rate fetch whenever customer enters a valid 6-digit pincode
+  useEffect(() => {
+    const cleanPin = String(form.pincode || '').replace(/\D/g, '');
+    if (form.delivery_type !== 'Delivery' || cleanPin.length !== 6) {
+      setRateInfo(null);
+      setRateErr('');
+      setSelectedCourierId(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setRateLoading(true);
+      setRateErr('');
+      try {
+        const res = await apiRequest('/api/shipping/rate', {
+          method: 'POST',
+          body: {
+            pincode: cleanPin,
+            item_count: totalItemQty || 1,
+            cod: form.payment_method === 'cod',
+          },
+        });
+        if (cancelled) return;
+        setRateInfo(res);
+        if (res.recommended) setSelectedCourierId(res.recommended.courier_company_id);
+        else setSelectedCourierId(null);
+      } catch (e) {
+        if (!cancelled) {
+          setRateInfo(null);
+          setRateErr(e.message);
+        }
+      } finally {
+        if (!cancelled) setRateLoading(false);
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [form.pincode, form.delivery_type, form.payment_method, totalItemQty]);
+
+  const activeCourier = rateInfo?.couriers?.find((c) => c.courier_company_id === selectedCourierId) || rateInfo?.recommended || null;
   const freeAbove = Number(settings.free_delivery_above || 999);
-  const deliveryCharge = form.delivery_type === 'Delivery' && cartSubtotal < freeAbove ? Number(settings.delivery_charge || 60) : 0;
+  const flatFee = Number(settings.delivery_charge || 60);
+  const deliveryCharge = form.delivery_type !== 'Delivery' || cartSubtotal >= freeAbove
+    ? 0
+    : activeCourier?.rate
+      ? Number(activeCourier.rate)
+      : flatFee;
   const total = Math.max(0, cartSubtotal + deliveryCharge - discount);
   const autoShipEnabled = String(settings.auto_shiprocket ?? 'true') === 'true';
 
@@ -82,6 +135,8 @@ export default function CheckoutPage() {
         body: {
           ...form,
           address: fullAddress,
+          pincode: form.pincode,
+          courier_company_id: selectedCourierId,
           coupon_code: appliedCoupon || '',
           items: cart.map((i) => ({
             product_id: i.product_id,
@@ -460,7 +515,44 @@ export default function CheckoutPage() {
                         value={form.pincode}
                         onChange={(e) => setForm({ ...form, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })}
                       />
+                      {form.delivery_type === 'Delivery' && rateLoading && (
+                        <span style={{ fontSize: '0.76rem', color: 'var(--brand)' }}>Checking live Shiprocket rate…</span>
+                      )}
+                      {form.delivery_type === 'Delivery' && !rateLoading && rateErr && (
+                        <span style={{ fontSize: '0.76rem', color: 'var(--danger)' }}>{rateErr}</span>
+                      )}
+                      {form.delivery_type === 'Delivery' && !rateLoading && rateInfo && !rateInfo.serviceable && (
+                        <span style={{ fontSize: '0.76rem', color: 'var(--danger)' }}>{rateInfo.message || 'Not serviceable for this pincode.'}</span>
+                      )}
+                      {form.delivery_type === 'Delivery' && !rateLoading && activeCourier && (
+                        <span style={{ fontSize: '0.76rem', color: 'var(--success)', fontWeight: 600 }}>
+                          Live rate: {formatINR(activeCourier.rate)} via {activeCourier.courier_name} (Est. {activeCourier.etd})
+                        </span>
+                      )}
                     </div>
+                    {form.delivery_type === 'Delivery' && rateInfo?.couriers?.length > 1 && (
+                      <div className="form-field full">
+                        <label>Choose Courier (Live Shiprocket Rates · {rateInfo.weight_kg} kg est.)</label>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: 10 }}>
+                          {rateInfo.couriers.map((c, idx) => (
+                            <button
+                              key={c.courier_company_id}
+                              type="button"
+                              className={`option-card ${selectedCourierId === c.courier_company_id ? 'active' : ''}`}
+                              style={{ padding: 11 }}
+                              onClick={() => setSelectedCourierId(c.courier_company_id)}
+                            >
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                                <strong style={{ margin: 0, fontSize: '0.84rem' }}>{formatINR(c.rate)}</strong>
+                                {idx === 0 && <span className="badge badge-success" style={{ fontSize: '0.62rem', padding: '2px 7px' }}>Cheapest</span>}
+                              </div>
+                              <strong style={{ marginTop: 4, fontSize: '0.82rem' }}>{c.courier_name}</strong>
+                              <span>Est. {c.etd}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     <div className="form-field">
                       <label>State</label>
                       <input className="input" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} />
