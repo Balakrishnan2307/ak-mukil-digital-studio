@@ -1,13 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
+import { Store, MapPin, Volume2, VolumeX } from 'lucide-react';
 
-const STAGE_DURATIONS = [
-  2400, // 0: Load & Lock
-  2200, // 1: Door Open & Board
-  2000, // 2: Engine Start
-  5800, // 3: Lorry Moves Slowly
-  2400, // 4: Courier Exits
-  2600, // 5: Handover to Customer
+const STAGES = [
+  { label: 'Order Packed at Studio', progress: '15%' },
+  { label: 'Dispatched via AK Express', progress: '48%' },
+  { label: 'On the Way to Your Doorstep', progress: '80%' },
+  { label: 'Delivered Safely', progress: '100%' },
 ];
 
 function playLorryEngineSound(audioCtxRef) {
@@ -18,50 +16,33 @@ function playLorryEngineSound(audioCtxRef) {
       audioCtxRef.current = new AudioCtx();
     }
     const ctx = audioCtxRef.current;
-    if (ctx.state === 'suspended') {
-      ctx.resume();
-    }
+    if (ctx.state === 'suspended') ctx.resume();
 
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
-    const subOsc = ctx.createOscillator();
     const gain = ctx.createGain();
     const filter = ctx.createBiquadFilter();
 
     osc.type = 'sawtooth';
-    subOsc.type = 'triangle';
-
-    osc.frequency.setValueAtTime(36, now);
-    osc.frequency.linearRampToValueAtTime(50, now + 0.25);
-    osc.frequency.linearRampToValueAtTime(42, now + 0.45);
-    osc.frequency.linearRampToValueAtTime(76, now + 0.95);
-    osc.frequency.linearRampToValueAtTime(60, now + 1.75);
-
-    subOsc.frequency.setValueAtTime(20, now);
-    subOsc.frequency.linearRampToValueAtTime(34, now + 0.95);
-    subOsc.frequency.linearRampToValueAtTime(28, now + 1.75);
+    osc.frequency.setValueAtTime(40, now);
+    osc.frequency.linearRampToValueAtTime(68, now + 0.8);
+    osc.frequency.linearRampToValueAtTime(52, now + 1.5);
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(210, now);
-    filter.frequency.linearRampToValueAtTime(400, now + 0.95);
-    filter.frequency.linearRampToValueAtTime(250, now + 1.75);
+    filter.frequency.setValueAtTime(240, now);
 
     gain.gain.setValueAtTime(0.01, now);
-    gain.gain.linearRampToValueAtTime(0.18, now + 0.2);
-    gain.gain.setValueAtTime(0.16, now + 1.15);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.85);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.25);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
 
     osc.connect(filter);
-    subOsc.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
 
     osc.start(now);
-    subOsc.start(now);
-    osc.stop(now + 1.9);
-    subOsc.stop(now + 1.9);
+    osc.stop(now + 1.65);
   } catch {
-    // Ignore audio errors if blocked by browser policy
+    // Ignore audio errors
   }
 }
 
@@ -71,14 +52,14 @@ export default function CourierHeroScene() {
   const audioCtxRef = useRef(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setStep((prev) => (prev + 1) % STAGE_DURATIONS.length);
-    }, STAGE_DURATIONS[step]);
-    return () => clearTimeout(timer);
-  }, [step]);
+    const timer = setInterval(() => {
+      setStep((prev) => (prev + 1) % STAGES.length);
+    }, 3200);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
-    if (step === 2 && soundOn) {
+    if (step === 1 && soundOn) {
       playLorryEngineSound(audioCtxRef);
     }
   }, [step, soundOn]);
@@ -86,71 +67,60 @@ export default function CourierHeroScene() {
   const toggleSound = () => {
     const next = !soundOn;
     setSoundOn(next);
-    if (next) {
-      playLorryEngineSound(audioCtxRef);
-    }
+    if (next) playLorryEngineSound(audioCtxRef);
   };
 
-  const lorryPosClass = step <= 2 ? 'pos-left' : 'pos-right';
-  const engineOn = step === 2 || step === 3;
-
   return (
-    <section className="freight-split-section" aria-label="Order to Delivery Animation">
-      {/* White Sky + Watermark + Sound Toggle + Real Lorry & Courier Man */}
-      <div className="freight-sky">
-        <div className="freight-watermark" aria-hidden="true">AK EXPRESS</div>
-
-        <button
-          type="button"
-          onClick={toggleSound}
-          className={`freight-sound-btn ${soundOn ? 'is-on' : ''}`}
-          title={soundOn ? 'Mute Lorry Engine Sound' : 'Turn On Lorry Engine Sound'}
-        >
-          {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
-          <span>{soundOn ? 'Engine Sound ON' : 'Engine Sound OFF'}</span>
-        </button>
-
-        {/* Lorry + Courier Man Track */}
-        <div className={`freight-vehicle-track ${lorryPosClass}`} aria-hidden="true">
-          <img
-            src="/images/real-courier-man.jpg"
-            alt="Courier Man"
-            className={`freight-real-man ${
-              step === 0
-                ? 'man-loading'
-                : step === 1
-                ? 'man-boarding'
-                : step === 2 || step === 3
-                ? 'man-inside'
-                : step === 4
-                ? 'man-exiting'
-                : 'man-handover'
-            }`}
-          />
-
-          <div className={`freight-lorry-wrap ${engineOn ? 'lorry-engine-on' : ''}`}>
-            {step === 0 && <div className="lorry-status-tag tag-lock">PARCEL LOCKED 🔒</div>}
-            {step === 1 && <div className="lorry-status-tag tag-door">DOOR OPEN</div>}
-            {step === 2 && <div className="lorry-status-tag tag-start">ENGINE START!</div>}
-            {engineOn && <div className="lorry-exhaust-puff" />}
-            <img
-              src="/images/real-lorry.jpg"
-              alt="Delivery Lorry"
-              className={`freight-real-lorry ${step === 3 ? 'lorry-driving' : step === 2 ? 'lorry-idling' : ''}`}
-            />
-            {engineOn && <div className="lorry-headlight" />}
+    <section className="modern-delivery-bar" aria-label="Live Delivery Route">
+      <div className="container modern-delivery-inner">
+        {/* Left Origin */}
+        <div className="modern-route-point">
+          <div className="modern-point-icon">
+            <Store size={16} />
+          </div>
+          <div>
+            <div className="modern-point-title">AK Studio</div>
+            <div className="modern-point-sub">Trichy Sirugambur</div>
           </div>
         </div>
 
-        {/* Customer waiting on the right */}
-        <div className={`freight-customer-spot ${step === 5 ? 'is-receiving' : ''}`} aria-hidden="true">
-          <span className="customer-avatar">🧑🏽‍💼</span>
-          <span className="customer-label">{step === 5 ? 'Received ✓' : 'Customer'}</span>
+        {/* Center Highway Track */}
+        <div className="modern-highway">
+          <div className="modern-status-chip">
+            <span className="modern-pulse-dot" />
+            {STAGES[step].label}
+          </div>
+
+          <div className="modern-track-line">
+            <div className="modern-track-fill" style={{ width: STAGES[step].progress }} />
+            <div className="modern-lorry-mover" style={{ left: STAGES[step].progress }}>
+              <img src="/images/real-lorry.jpg" alt="Delivery Lorry" className="modern-lorry-img" />
+            </div>
+          </div>
+        </div>
+
+        {/* Right Destination + Sound */}
+        <div className="modern-route-right">
+          <div className="modern-route-point">
+            <div className="modern-point-icon is-dest">
+              <MapPin size={16} />
+            </div>
+            <div>
+              <div className="modern-point-title">Your Doorstep</div>
+              <div className="modern-point-sub">All Tamil Nadu</div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleSound}
+            className={`modern-sound-toggle ${soundOn ? 'is-on' : ''}`}
+            title={soundOn ? 'Mute Engine Sound' : 'Play Engine Sound'}
+          >
+            {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
+          </button>
         </div>
       </div>
-
-      {/* Clean Thin Road Strip */}
-      <div className="freight-road-strip" aria-hidden="true" />
     </section>
   );
 }

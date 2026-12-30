@@ -2362,3 +2362,126 @@ table.data-table th { background: #f8f5ef; color: var(--brand-deep); font-weight
   height: 2px;
   background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0 18px, transparent 18px 34px);
 }
+
+/* Modern Sleek Dark-Emerald Delivery Bar */
+.modern-delivery-bar {
+  background: linear-gradient(90deg, #072722 0%, #0b352e 50%, #072722 100%);
+  color: #f8fafc;
+  padding: 16px 0;
+  border-top: 1px solid rgba(230, 213, 154, 0.2);
+  border-bottom: 1px solid rgba(230, 213, 154, 0.2);
+}
+.modern-delivery-inner {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 24px;
+}
+.modern-route-point {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.modern-point-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(230, 213, 154, 0.14);
+  color: #e6d59a;
+  display: grid;
+  place-items: center;
+}
+.modern-point-icon.is-dest {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+}
+.modern-point-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+.modern-point-sub {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.65);
+}
+.modern-highway {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.modern-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(230, 213, 154, 0.28);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #e6d59a;
+}
+.modern-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+}
+.modern-track-line {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+.modern-track-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #e6d59a, #34d399);
+  border-radius: 999px;
+  transition: width 2.8s ease-in-out;
+}
+.modern-lorry-mover {
+  position: absolute;
+  top: -22px;
+  transform: translateX(-50%);
+  transition: left 2.8s ease-in-out;
+}
+.modern-lorry-img {
+  height: 30px;
+  width: auto;
+  border-radius: 4px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+.modern-route-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.modern-sound-toggle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.modern-sound-toggle.is-on {
+  background: #10b981;
+  border-color: #10b981;
+  color: #ffffff;
+}
+@media (max-width: 768px) {
+  .modern-delivery-inner {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .modern-route-right {
+    justify-content: space-between;
+  }
+}
