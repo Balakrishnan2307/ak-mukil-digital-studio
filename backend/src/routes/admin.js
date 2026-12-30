@@ -137,6 +137,14 @@ router.delete('/products/:id', requireRole('admin'), async (req, res) => {
   res.json({ ok: true });
 });
 
+router.post('/products/bulk-delete', requireRole('admin'), async (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter(Boolean) : [];
+  if (ids.length === 0) return res.status(400).json({ error: 'Select at least one item.' });
+  const r = await Product.deleteMany({ _id: { $in: ids } });
+  await logAudit(req.user, 'BULK_DELETE', 'product', `Deleted ${r.deletedCount} products`);
+  res.json({ ok: true, deleted: r.deletedCount });
+});
+
 router.get('/orders', async (_req, res) => {
   const orders = await Order.find().sort({ created_at: -1 }).lean();
   res.json(orders.map((o) => ({ ...o, id: String(o._id) })));
@@ -146,13 +154,73 @@ router.patch('/orders/:id', async (req, res) => {
   const o = await Order.findById(req.params.id);
   if (!o) return res.status(404).json({ error: 'Order not found.' });
   const b = req.body;
-  if (b.order_status) o.order_status = b.order_status;
+  let srCancel = null;
+  if (b.order_status) {
+    o.order_status = b.order_status;
+    if (b.order_status === 'Cancelled' && o.shiprocket_order_id) {
+      srCancel = await shiprocket.cancelShipment(o.shiprocket_order_id);
+    }
+  }
   if (b.production_stage) o.production_stage = b.production_stage;
   if (b.payment_status) o.payment_status = b.payment_status;
   if (b.internal_notes !== undefined) o.internal_notes = String(b.internal_notes);
   await o.save();
-  await logAudit(req.user, 'UPDATE', 'order', `${o.order_code} -> ${o.order_status} / ${o.production_stage}`);
-  res.json({ ...o.toObject(), id: String(o._id) });
+  await logAudit(req.user, 'UPDATE', 'order', `${o.order_code} -> ${o.order_status}`);
+  res.json({ ...o.toObject(), id: String(o._id), shiprocket: srCancel });
+});
+
+// Two-way sync: pull live statuses from Shiprocket for all linked orders
+router.post('/orders/sync-shiprocket', async (_req, res) => {
+  const linked = await Order.find({ shiprocket_order_id: { $nin: ['', null] } });
+  let updated = 0;
+  for (const ord of linked) {
+    const info = await shiprocket.getOrderStatus(ord.shiprocket_order_id);
+    if (!info) continue;
+    let changed = false;
+    const st = info.shiprocket_status || '';
+    if ((st.includes('CANCEL') || st.includes('RTO')) && ord.order_status !== 'Cancelled') {
+      ord.order_status = 'Cancelled';
+      changed = true;
+    } else if (st.includes('DELIVER') && ord.order_status !== 'Completed') {
+      ord.order_status = 'Completed';
+      changed = true;
+    } else if ((st.includes('SHIP') || st.includes('TRANSIT')) && ord.order_status === 'Pending payment') {
+      ord.order_status = 'Processing';
+      changed = true;
+    }
+    if (info.awb_code && ord.awb_code !== info.awb_code) {
+      ord.awb_code = info.awb_code;
+      ord.tracking_url = `https://shiprocket.co/tracking/${info.awb_code}`;
+      changed = true;
+    }
+    if (info.courier_name && ord.courier_name !== info.courier_name) {
+      ord.courier_name = info.courier_name;
+      changed = true;
+    }
+    if (changed) {
+      await ord.save();
+      updated += 1;
+    }
+  }
+  res.json({ ok: true, checked: linked.length, updated });
+});
+
+// Bulk delete orders (also cancels linked orders in Shiprocket)
+router.post('/orders/bulk-delete', requireRole('admin'), async (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter(Boolean) : [];
+  if (ids.length === 0) return res.status(400).json({ error: 'Select at least one order.' });
+  const found = await Order.find({ _id: { $in: ids } }).lean();
+  let srCancelled = 0;
+  for (const ord of found) {
+    if (ord.shiprocket_order_id) {
+      const r = await shiprocket.cancelShipment(ord.shiprocket_order_id);
+      if (r?.cancelled) srCancelled += 1;
+    }
+  }
+  await Payment.deleteMany({ order: { $in: ids } });
+  const del = await Order.deleteMany({ _id: { $in: ids } });
+  await logAudit(req.user, 'BULK_DELETE', 'order', `Deleted ${del.deletedCount} orders (${srCancelled} Shiprocket cancelled)`);
+  res.json({ ok: true, deleted: del.deletedCount, shiprocket_cancelled: srCancelled });
 });
 
 router.post('/orders/:id/shiprocket', async (req, res) => {
@@ -212,6 +280,20 @@ router.get('/enquiries', async (_req, res) => {
 router.patch('/enquiries/:id', async (req, res) => {
   await Enquiry.findByIdAndUpdate(req.params.id, { status: String(req.body.status || 'Contacted') });
   res.json({ ok: true });
+});
+
+router.delete('/enquiries/:id', requireRole('admin'), async (req, res) => {
+  await Enquiry.findByIdAndDelete(req.params.id);
+  await logAudit(req.user, 'DELETE', 'enquiry', req.params.id);
+  res.json({ ok: true });
+});
+
+router.post('/enquiries/bulk-delete', requireRole('admin'), async (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter(Boolean) : [];
+  if (ids.length === 0) return res.status(400).json({ error: 'Select at least one enquiry.' });
+  const r = await Enquiry.deleteMany({ _id: { $in: ids } });
+  await logAudit(req.user, 'BULK_DELETE', 'enquiry', `Deleted ${r.deletedCount} enquiries`);
+  res.json({ ok: true, deleted: r.deletedCount });
 });
 
 router.get('/customers', async (_req, res) => {

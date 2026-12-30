@@ -181,9 +181,11 @@ async function createShipment(order, items) {
     })),
     payment_method: order.payment_status === 'Paid' ? 'Prepaid' : 'COD',
     sub_total: Number(order.total_amount || 0),
-    length: 25,
-    breadth: 20,
-    height: 8,
+    // Keep volumetric weight (20*15*5 / 5000 = 0.30 kg) within the 0.5 kg slab
+    // so Shiprocket courier charges match the rate quoted at checkout.
+    length: 20,
+    breadth: 15,
+    height: 5,
     weight: 0.5,
   };
 
@@ -241,4 +243,26 @@ async function cancelShipment(shiprocketOrderId) {
   }
 }
 
-module.exports = { isConfigured, createShipment, cancelShipment, getCourierRates };
+async function getOrderStatus(shiprocketOrderId) {
+  const idStr = String(shiprocketOrderId || '').trim();
+  if (!idStr || !isConfigured() || idStr.startsWith('SR-ORD-')) return null;
+  try {
+    const token = await getToken();
+    const res = await fetch(`${BASE_URL}/orders/show/${encodeURIComponent(idStr)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json();
+    if (!res.ok || !data?.data) return null;
+    const d = data.data;
+    const rawStatus = String(d.status || '').toUpperCase();
+    return {
+      shiprocket_status: rawStatus,
+      awb_code: d.shipments?.[0]?.awb || d.awb_code || '',
+      courier_name: d.shipments?.[0]?.courier || d.courier_name || '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { isConfigured, createShipment, cancelShipment, getCourierRates, getOrderStatus };

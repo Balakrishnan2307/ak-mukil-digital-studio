@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { LayoutDashboard, Package, ShoppingCart, AlertTriangle, Users, CreditCard, ShieldCheck, Settings, LogOut, Plus, Trash2, Inbox, Eye, EyeOff, Pencil, X } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, AlertTriangle, Users, CreditCard, ShieldCheck, Settings, LogOut, Plus, Trash2, Inbox, Eye, EyeOff, Pencil, X, RefreshCw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest, formatINR } from '../lib/api';
 
@@ -76,6 +76,19 @@ export default function AdminPage() {
   const [rowDrafts, setRowDrafts] = useState({});
   const [savingRowId, setSavingRowId] = useState('');
   const [uploadingImg, setUploadingImg] = useState(false);
+  const [selectedOrders, setSelectedOrders] = useState([]);
+  const [selectedProducts, setSelectedProducts] = useState([]);
+  const [selectedEnquiries, setSelectedEnquiries] = useState([]);
+  const [syncingSr, setSyncingSr] = useState(false);
+
+  function toggleSelected(list, setList, id) {
+    setList((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function toggleSelectAll(rows, list, setList) {
+    if (rows.length > 0 && rows.every((r) => list.includes(r.id))) setList([]);
+    else setList(rows.map((r) => r.id));
+  }
 
   function getRowDraft(p) {
     return rowDrafts[p.id] || {
@@ -141,9 +154,19 @@ export default function AdminPage() {
     if (!user || !['admin', 'staff'].includes(user.role)) return;
     try {
       if (t === 'reports') setReports(await apiRequest('/api/admin/reports'));
-      if (t === 'orders') setOrders(await apiRequest('/api/admin/orders'));
-      if (t === 'products' || t === 'inventory') setProducts(await apiRequest('/api/admin/products'));
-      if (t === 'enquiries') setEnquiries(await apiRequest('/api/admin/enquiries'));
+      if (t === 'orders') {
+        const list = await apiRequest('/api/admin/orders');
+        setOrders(list);
+        setSelectedOrders([]);
+      }
+      if (t === 'products' || t === 'inventory') {
+        setProducts(await apiRequest('/api/admin/products'));
+        setSelectedProducts([]);
+      }
+      if (t === 'enquiries') {
+        setEnquiries(await apiRequest('/api/admin/enquiries'));
+        setSelectedEnquiries([]);
+      }
       if (t === 'customers') setCustomers(await apiRequest('/api/admin/customers'));
       if (t === 'payments') setPayments(await apiRequest('/api/admin/payments'));
       if (t === 'settings') setSiteSettings(await apiRequest('/api/settings'));
@@ -360,13 +383,80 @@ export default function AdminPage() {
 
         {tab === 'orders' && (
           <>
-            <h1 style={{ fontSize: '1.85rem', marginBottom: 18 }}>Orders &amp; Custom Print Workflow</h1>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
+              <h1 style={{ fontSize: '1.85rem', margin: 0 }}>Orders Management</h1>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  disabled={syncingSr}
+                  onClick={async () => {
+                    setSyncingSr(true);
+                    try {
+                      const res = await apiRequest('/api/admin/orders/sync-shiprocket', { method: 'POST' });
+                      notify(`Synced ${res.checked} Shiprocket orders (${res.updated} updated)`);
+                      load('orders');
+                    } catch (err) {
+                      notify(err.message, 'error');
+                    } finally {
+                      setSyncingSr(false);
+                    }
+                  }}
+                >
+                  <RefreshCw size={14} /> {syncingSr ? 'Syncing…' : 'Sync Shiprocket'}
+                </button>
+                {user.role === 'admin' && selectedOrders.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    onClick={async () => {
+                      if (!window.confirm(`Delete ${selectedOrders.length} selected order(s)? Linked Shiprocket orders will also be cancelled.`)) return;
+                      try {
+                        const res = await apiRequest('/api/admin/orders/bulk-delete', { method: 'POST', body: { ids: selectedOrders } });
+                        notify(`Deleted ${res.deleted} order(s) (${res.shiprocket_cancelled} cancelled in Shiprocket)`);
+                        load('orders');
+                      } catch (err) {
+                        notify(err.message, 'error');
+                      }
+                    }}
+                  >
+                    <Trash2 size={14} /> Delete Selected ({selectedOrders.length})
+                  </button>
+                )}
+              </div>
+            </div>
             <div className="table-wrap">
               <table className="data-table">
-                <thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Order Status</th><th>Print Stage</th><th>Payment</th><th>Shiprocket</th><th>Notes</th><th>Delete</th></tr></thead>
+                <thead>
+                  <tr>
+                    {user.role === 'admin' && (
+                      <th style={{ width: 38 }}>
+                        <input
+                          type="checkbox"
+                          aria-label="Select all orders"
+                          checked={orders.length > 0 && orders.every((o) => selectedOrders.includes(o.id))}
+                          onChange={() => toggleSelectAll(orders, selectedOrders, setSelectedOrders)}
+                        />
+                      </th>
+                    )}
+                    <th>Order</th><th>Customer</th><th>Total</th><th>Order Status</th><th>Payment</th><th>Shiprocket</th><th>Notes</th><th>Delete</th>
+                  </tr>
+                </thead>
                 <tbody>
-                  {orders.map((o) => (
+                  {orders.length === 0 ? (
+                    <tr><td colSpan={9} style={{ textAlign: 'center', color: 'var(--muted)', padding: 28 }}>No orders yet.</td></tr>
+                  ) : orders.map((o) => (
                     <tr key={o.id}>
+                      {user.role === 'admin' && (
+                        <td>
+                          <input
+                            type="checkbox"
+                            aria-label={`Select order ${o.order_code}`}
+                            checked={selectedOrders.includes(o.id)}
+                            onChange={() => toggleSelected(selectedOrders, setSelectedOrders, o.id)}
+                          />
+                        </td>
+                      )}
                       <td><strong>{o.order_code}</strong><div style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>{o.delivery_type}</div></td>
                       <td>
                         <strong>{o.customer_name}</strong>
@@ -375,13 +465,19 @@ export default function AdminPage() {
                       </td>
                       <td><strong>{formatINR(o.total_amount)}</strong></td>
                       <td>
-                        <select className="select" style={{ padding: '5px 8px', fontSize: '0.8rem' }} value={o.order_status} onChange={async (e) => { await apiRequest(`/api/admin/orders/${o.id}`, { method: 'PATCH', body: { order_status: e.target.value } }); notify('Updated'); load('orders'); }}>
+                        <select
+                          className="select"
+                          style={{ padding: '5px 8px', fontSize: '0.8rem' }}
+                          value={o.order_status}
+                          onChange={async (e) => {
+                            const nextStatus = e.target.value;
+                            const res = await apiRequest(`/api/admin/orders/${o.id}`, { method: 'PATCH', body: { order_status: nextStatus } });
+                            const note = res.shiprocket?.cancelled ? ' & cancelled in Shiprocket' : '';
+                            notify(`Order status → ${nextStatus}${note}`);
+                            load('orders');
+                          }}
+                        >
                           {['Pending payment', 'Processing', 'On hold', 'Completed', 'Cancelled', 'Refunded'].map((s) => <option key={s}>{s}</option>)}
-                        </select>
-                      </td>
-                      <td>
-                        <select className="select" style={{ padding: '5px 8px', fontSize: '0.8rem' }} value={o.production_stage} onChange={async (e) => { await apiRequest(`/api/admin/orders/${o.id}`, { method: 'PATCH', body: { production_stage: e.target.value } }); notify('Stage updated'); load('orders'); }}>
-                          {['Design Received', 'Design Approved', 'In Production', 'Ready', 'Delivered', 'Not Applicable'].map((s) => <option key={s}>{s}</option>)}
                         </select>
                       </td>
                       <td><span className={`badge ${o.payment_status === 'Paid' ? 'badge-success' : 'badge-gold'}`}>{o.payment_status}</span></td>
@@ -586,9 +682,44 @@ export default function AdminPage() {
               </form>
             )}
 
+            {user.role === 'admin' && selectedProducts.length > 0 && (
+              <div style={{ marginBottom: 12 }}>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={async () => {
+                    if (!window.confirm(`Delete ${selectedProducts.length} selected product(s)? This cannot be undone.`)) return;
+                    try {
+                      const res = await apiRequest('/api/admin/products/bulk-delete', { method: 'POST', body: { ids: selectedProducts } });
+                      notify(`Deleted ${res.deleted} product(s)`);
+                      load(tab);
+                    } catch (err) {
+                      notify(err.message, 'error');
+                    }
+                  }}
+                >
+                  <Trash2 size={14} /> Delete Selected ({selectedProducts.length})
+                </button>
+              </div>
+            )}
+
             <div className="table-wrap">
               <table className="data-table">
-                <thead><tr><th>Image</th><th>Product</th><th>Price</th><th>Stock Qty</th><th>Low Threshold</th><th>Status</th><th>Action</th></tr></thead>
+                <thead>
+                  <tr>
+                    {user.role === 'admin' && (
+                      <th style={{ width: 38 }}>
+                        <input
+                          type="checkbox"
+                          aria-label="Select all products"
+                          checked={products.length > 0 && products.every((p) => selectedProducts.includes(p.id))}
+                          onChange={() => toggleSelectAll(products, selectedProducts, setSelectedProducts)}
+                        />
+                      </th>
+                    )}
+                    <th>Image</th><th>Product</th><th>Price</th><th>Stock Qty</th><th>Low Threshold</th><th>Status</th><th>Action</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {products.map((p) => {
                     const draft = getRowDraft(p);
@@ -601,6 +732,16 @@ export default function AdminPage() {
                     const isSaving = savingRowId === p.id;
                     return (
                     <tr key={p.id}>
+                      {user.role === 'admin' && (
+                        <td>
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${p.name}`}
+                            checked={selectedProducts.includes(p.id)}
+                            onChange={() => toggleSelected(selectedProducts, setSelectedProducts, p.id)}
+                          />
+                        </td>
+                      )}
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <img src={p.image} alt={p.name} style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', border: '1px solid var(--border)' }} />
@@ -701,13 +842,59 @@ export default function AdminPage() {
 
         {tab === 'enquiries' && (
           <>
-            <h1 style={{ fontSize: '1.85rem', marginBottom: 18 }}>Enquiries &amp; Makeup Bookings</h1>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
+              <h1 style={{ fontSize: '1.85rem', margin: 0 }}>Enquiries &amp; Makeup Bookings</h1>
+              {user.role === 'admin' && selectedEnquiries.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={async () => {
+                    if (!window.confirm(`Delete ${selectedEnquiries.length} selected enquiry(ies)?`)) return;
+                    try {
+                      const res = await apiRequest('/api/admin/enquiries/bulk-delete', { method: 'POST', body: { ids: selectedEnquiries } });
+                      notify(`Deleted ${res.deleted} enquiry(ies)`);
+                      load('enquiries');
+                    } catch (err) {
+                      notify(err.message, 'error');
+                    }
+                  }}
+                >
+                  <Trash2 size={14} /> Delete Selected ({selectedEnquiries.length})
+                </button>
+              )}
+            </div>
             <div className="table-wrap">
               <table className="data-table">
-                <thead><tr><th>Ref</th><th>Customer</th><th>Category</th><th>Details</th><th>Status</th></tr></thead>
+                <thead>
+                  <tr>
+                    {user.role === 'admin' && (
+                      <th style={{ width: 38 }}>
+                        <input
+                          type="checkbox"
+                          aria-label="Select all enquiries"
+                          checked={enquiries.length > 0 && enquiries.every((e) => selectedEnquiries.includes(e.id))}
+                          onChange={() => toggleSelectAll(enquiries, selectedEnquiries, setSelectedEnquiries)}
+                        />
+                      </th>
+                    )}
+                    <th>Ref</th><th>Customer</th><th>Category</th><th>Details</th><th>Status</th><th>Delete</th>
+                  </tr>
+                </thead>
                 <tbody>
-                  {enquiries.map((e) => (
+                  {enquiries.length === 0 ? (
+                    <tr><td colSpan={7} style={{ textAlign: 'center', color: 'var(--muted)', padding: 28 }}>No enquiries yet.</td></tr>
+                  ) : enquiries.map((e) => (
                     <tr key={e.id}>
+                      {user.role === 'admin' && (
+                        <td>
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${e.enquiry_code}`}
+                            checked={selectedEnquiries.includes(e.id)}
+                            onChange={() => toggleSelected(selectedEnquiries, setSelectedEnquiries, e.id)}
+                          />
+                        </td>
+                      )}
                       <td><strong>{e.enquiry_code}</strong></td>
                       <td><strong>{e.customer_name}</strong><div>{e.phone}</div></td>
                       <td><span className="badge badge-teal">{e.category}</span></td>
@@ -716,6 +903,23 @@ export default function AdminPage() {
                         <select className="select" style={{ padding: '5px 8px', fontSize: '0.82rem' }} value={e.status} onChange={async (ev) => { await apiRequest(`/api/admin/enquiries/${e.id}`, { method: 'PATCH', body: { status: ev.target.value } }); notify('Updated'); load('enquiries'); }}>
                           {['New', 'Contacted', 'Confirmed', 'Quoted', 'Closed'].map((s) => <option key={s}>{s}</option>)}
                         </select>
+                      </td>
+                      <td>
+                        {user.role === 'admin' && (
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            style={{ padding: '6px 10px' }}
+                            onClick={async () => {
+                              if (!window.confirm(`Delete enquiry ${e.enquiry_code}?`)) return;
+                              await apiRequest(`/api/admin/enquiries/${e.id}`, { method: 'DELETE' });
+                              notify(`Deleted ${e.enquiry_code}`);
+                              load('enquiries');
+                            }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}

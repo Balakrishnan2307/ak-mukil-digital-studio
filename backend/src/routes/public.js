@@ -298,6 +298,7 @@ router.post('/orders', optionalAuth, async (req, res) => {
   let autoShipResult = null;
   if (payment_method === 'cod') {
     autoShipResult = await tryAutoShiprocket(order);
+    await trySendPaymentReceipt(order, '');
   }
 
   res.status(201).json({
@@ -435,6 +436,37 @@ router.post('/payments/razorpay/webhook', async (req, res) => {
     }
   }
   res.json({ ok: true });
+});
+
+// Shiprocket Webhook for two-way live status sync (Cancelled, Delivered, Shipped, etc.)
+router.post('/shiprocket/webhook', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const orderCode = String(body.order_id || body.channel_order_id || '').trim();
+    const srStatus = String(body.current_status || body.status || '').toUpperCase();
+    if (!orderCode) return res.json({ ok: true, ignored: true });
+
+    const order = await Order.findOne({ order_code: orderCode });
+    if (!order) return res.json({ ok: true, not_found: true });
+
+    if (srStatus.includes('CANCEL')) {
+      order.order_status = 'Cancelled';
+    } else if (srStatus.includes('DELIVER')) {
+      order.order_status = 'Completed';
+    } else if (srStatus.includes('RTO')) {
+      order.order_status = 'Cancelled';
+    } else if (srStatus.includes('SHIP') || srStatus.includes('TRANSIT') || srStatus.includes('PICK')) {
+      order.order_status = 'Processing';
+    }
+    if (body.awb) order.awb_code = String(body.awb);
+    if (body.courier_name) order.courier_name = String(body.courier_name);
+    if (body.awb) order.tracking_url = `https://shiprocket.co/tracking/${body.awb}`;
+    await order.save();
+    await logAudit(null, 'WEBHOOK', 'shiprocket', `${order.order_code} -> ${srStatus}`);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 module.exports = router;
