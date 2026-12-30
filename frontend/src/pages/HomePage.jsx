@@ -63,7 +63,7 @@ export default function HomePage() {
             <button type="button" aria-label="Next slide" onClick={() => setSlideIdx((p) => (p + 1) % HERO_SLIDES.length)} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', width: 36, height: 36, borderRadius: '50%', border: 'none', background: 'rgba(0,0,0,0.55)', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' }}><ChevronRight size={18} /></button>
             <div style={{ position: 'absolute', bottom: 12, left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 8 }}>
               {HERO_SLIDES.map((_, idx) => (
-                <button key={idx} type="button" aria-label={Slide } onClick={() => setSlideIdx(idx)} style={{ width: idx === slideIdx ? 22 : 8, height: 8, borderRadius: 999, border: 'none', background: idx === slideIdx ? '#e6d59a' : 'rgba(255,255,255,0.5)', cursor: 'pointer', transition: 'all 0.2s' }} />
+                <button key={idx} type="button" aria-label={`Slide ${idx + 1}`} onClick={() => setSlideIdx(idx)} style={{ width: idx === slideIdx ? 22 : 8, height: 8, borderRadius: 999, border: 'none', background: idx === slideIdx ? '#e6d59a' : 'rgba(255,255,255,0.5)', cursor: 'pointer', transition: 'all 0.2s' }} />
               ))}
             </div>
           </div>
