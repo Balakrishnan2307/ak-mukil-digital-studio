@@ -2836,3 +2836,77 @@ table.data-table th { background: #f8f5ef; color: var(--brand-deep); font-weight
     width: 100%;
   }
 }
+
+/* City Skyline Scooter Route Animation (exact match to reference image) */
+.city-scooter-scene {
+  position: relative;
+  height: 210px;
+  border-radius: 20px;
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 24px 28px;
+}
+.city-skyline-bg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 28px;
+  width: 100%;
+  height: 115px;
+  pointer-events: none;
+  z-index: 1;
+}
+.city-dotted-road {
+  position: absolute;
+  left: 38px;
+  right: 40px;
+  bottom: 28px;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, #1f2937 0 4px, transparent 4px 10px);
+  z-index: 2;
+}
+.city-pin-left {
+  position: absolute;
+  left: 22px;
+  bottom: 28px;
+  z-index: 3;
+}
+.city-pin-right {
+  position: absolute;
+  right: 22px;
+  bottom: 28px;
+  z-index: 3;
+}
+.city-scooter-runner {
+  position: absolute;
+  bottom: 24px;
+  left: 44px;
+  z-index: 4;
+  animation: scooterCityRide 6s ease-in-out infinite;
+}
+@keyframes scooterCityRide {
+  0% {
+    left: 44px;
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-2px);
+  }
+  50% {
+    transform: translateY(0);
+  }
+  75% {
+    transform: translateY(-2px);
+  }
+  92% {
+    left: calc(100% - 140px);
+    transform: translateY(0);
+  }
+  100% {
+    left: calc(100% - 140px);
+    transform: translateY(0);
+  }
+}
