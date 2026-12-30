@@ -2156,3 +2156,87 @@ table.data-table th { background: #f8f5ef; color: var(--brand-deep); font-weight
   object-fit: contain;
   mix-blend-mode: multiply;
 }
+
+/* Lorry Door Open, Boarding, Engine Start & Sound Button */
+.freight-sound-btn {
+  position: absolute;
+  top: 12px;
+  right: 18px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.freight-sound-btn.is-on {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+.freight-real-man {
+  transition: transform 0.65s ease, opacity 0.55s ease;
+}
+.freight-real-man.man-walking {
+  transform: translateX(0);
+  opacity: 1;
+}
+.freight-real-man.man-boarding {
+  transform: translateX(46px) scale(0.86);
+  opacity: 0.35;
+}
+.freight-real-man.man-inside {
+  transform: translateX(64px) scale(0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+.freight-lorry-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+}
+.lorry-door-open-tag {
+  position: absolute;
+  top: 6px;
+  right: 24px;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.05em;
+  animation: deliveredPulse 0.5s ease-in-out infinite alternate;
+  z-index: 4;
+}
+.lorry-exhaust-puff {
+  position: absolute;
+  left: -14px;
+  bottom: 14px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.55);
+  animation: exhaustPuff 0.7s ease-out infinite;
+}
+@keyframes exhaustPuff {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0.8; }
+  100% { transform: translate(-22px, -16px) scale(1.6); opacity: 0; }
+}
+.lorry-headlight {
+  position: absolute;
+  right: -34px;
+  bottom: 18px;
+  width: 38px;
+  height: 16px;
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.65), rgba(250, 204, 21, 0));
+  clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 65%);
+  pointer-events: none;
+}
