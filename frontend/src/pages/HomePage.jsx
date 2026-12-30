@@ -106,9 +106,9 @@ export default function HomePage() {
           </Reveal>
           <StaggerContainer className="grid grid-3" stagger={0.07}>
             {[
-              { img: '/images/categories/custom-photo-frames.jpg', caption: 'Custom Wooden & LED Photo Frames crafted with love at Trichy Sirugambur.', likes: '148', tag: 'Photo Frames' },
-              { img: '/images/categories/wedding-makeup.jpg', caption: 'Bridal & Reception Makeup look — booking open for upcoming wedding season!', likes: '215', tag: 'Bridal Makeup' },
-              { img: '/images/categories/printing-services.jpg', caption: 'High-resolution Flex, Banner & Invitation Printing with same-day dispatch.', likes: '132', tag: 'Printing Studio' },
+              { img: '/images/photo-frames.jpg', caption: 'Custom Wooden & LED Photo Frames crafted with love at Trichy Sirugambur.', likes: '148', tag: 'Photo Frames' },
+              { img: '/images/wedding-makeup.jpg', caption: 'Bridal & Reception Makeup look — booking open for upcoming wedding season!', likes: '215', tag: 'Bridal Makeup' },
+              { img: '/images/printing-services.jpg', caption: 'High-resolution Flex, Banner & Invitation Printing with same-day dispatch.', likes: '132', tag: 'Printing Studio' },
             ].map((post, i) => (
               <StaggerItem key={i}>
                 <a href="https://www.instagram.com/_ak_fashion_digital_studio_?avpt=MW9lODkyejB3Z2xnOQ==" target="_blank" rel="noreferrer" className="card" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
