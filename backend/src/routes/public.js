@@ -4,9 +4,43 @@ const mongoose = require('mongoose');
 const { Category, Product, Coupon, Order, Payment, Enquiry, Review, Setting } = require('../models');
 const { handleUpload } = require('../upload');
 const { optionalAuth } = require('../auth');
-const { getConnectionMode } = require('../db');
+const { getConnectionMode, logAudit } = require('../db');
 const { RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET } = require('../config');
 const shiprocket = require('../shiprocket');
+const { sendPaymentReceiptEmail } = require('../mailer');
+
+async function tryAutoShiprocket(order) {
+  try {
+    const settings = await getSettingsObj();
+    if (String(settings.auto_shiprocket || 'true') !== 'true') return { skipped: true, reason: 'disabled' };
+    if (order.delivery_type !== 'Delivery') return { skipped: true, reason: 'not_delivery' };
+    if (order.shiprocket_order_id) return { skipped: true, reason: 'already_shipped' };
+    if (!String(order.address || '').trim()) return { skipped: true, reason: 'no_address' };
+
+    const sr = await shiprocket.createShipment(order, order.items || []);
+    order.shiprocket_order_id = sr.shiprocket_order_id;
+    order.shiprocket_shipment_id = sr.shiprocket_shipment_id;
+    order.awb_code = sr.awb_code;
+    order.courier_name = sr.courier_name;
+    order.tracking_url = sr.tracking_url;
+    order.production_stage = 'Ready';
+    await order.save();
+    await logAudit(null, 'AUTO_SHIP', 'shiprocket', `${order.order_code} -> ${sr.awb_code || sr.shiprocket_order_id} (${sr.mode})`);
+    return { shipped: true, ...sr };
+  } catch (err) {
+    console.warn('[Auto-Shiprocket skipped]', err.message);
+    return { shipped: false, error: err.message };
+  }
+}
+
+async function trySendPaymentReceipt(order, paymentId = '') {
+  try {
+    return await sendPaymentReceiptEmail({ order, paymentId });
+  } catch (err) {
+    console.warn('[Payment Receipt Email failed]', err.message);
+    return { sent: false, error: err.message };
+  }
+}
 
 const router = express.Router();
 
@@ -215,9 +249,15 @@ router.post('/orders', optionalAuth, async (req, res) => {
     }
   }
 
+  let autoShipResult = null;
+  if (payment_method === 'cod') {
+    autoShipResult = await tryAutoShiprocket(order);
+  }
+
   res.status(201).json({
     ok: true,
     order: { ...order.toObject(), id: String(order._id) },
+    auto_shiprocket: autoShipResult,
   });
 });
 
@@ -290,14 +330,35 @@ router.post('/payments/razorpay/verify', async (req, res) => {
     order.payment_status = 'Paid';
     order.order_status = 'Processing';
     await order.save();
-    return res.json({ ok: true, payment_status: 'Paid', order_status: 'Processing' });
+    const autoShip = await tryAutoShiprocket(order);
+    const receiptEmail = await trySendPaymentReceipt(order, pay.gateway_payment_id);
+    return res.json({
+      ok: true,
+      payment_status: 'Paid',
+      order_status: 'Processing',
+      payment_id: pay.gateway_payment_id,
+      receipt_email_sent: Boolean(receiptEmail?.sent),
+      auto_shiprocket: autoShip,
+      order: { ...order.toObject(), id: String(order._id) },
+    });
   }
 
   if (mode === 'demo' && !RAZORPAY_KEY_SECRET && pay.gateway === 'razorpay_demo') {
     const pid = `pay_demo_${crypto.randomBytes(6).toString('hex')}`;
     pay.gateway_payment_id = pid; pay.status = 'Paid'; pay.verified_at = new Date(); await pay.save();
     order.payment_status = 'Paid'; order.order_status = 'Processing'; await order.save();
-    return res.json({ ok: true, demo: true, payment_id: pid, payment_status: 'Paid', order_status: 'Processing' });
+    const autoShip = await tryAutoShiprocket(order);
+    const receiptEmail = await trySendPaymentReceipt(order, pid);
+    return res.json({
+      ok: true,
+      demo: true,
+      payment_id: pid,
+      payment_status: 'Paid',
+      order_status: 'Processing',
+      receipt_email_sent: Boolean(receiptEmail?.sent),
+      auto_shiprocket: autoShip,
+      order: { ...order.toObject(), id: String(order._id) },
+    });
   }
 
   res.status(400).json({ error: 'Invalid verification request.' });
@@ -317,7 +378,14 @@ router.post('/payments/razorpay/webhook', async (req, res) => {
       pay.gateway_payment_id = entity.id || '';
       pay.status = 'Paid'; pay.verified_at = new Date(); pay.raw_event_id = eventId;
       await pay.save();
-      await Order.findByIdAndUpdate(pay.order, { payment_status: 'Paid', order_status: 'Processing' });
+      const order = await Order.findById(pay.order);
+      if (order) {
+        order.payment_status = 'Paid';
+        order.order_status = 'Processing';
+        await order.save();
+        await tryAutoShiprocket(order);
+        await trySendPaymentReceipt(order, pay.gateway_payment_id);
+      }
     }
   }
   res.json({ ok: true });

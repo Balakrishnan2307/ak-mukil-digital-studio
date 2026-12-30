@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, MessageCircle, Sparkles, Star, Phone, ShieldCheck, Truck, Palette, ShoppingBag } from 'lucide-react';
+import { ArrowRight, MessageCircle, Sparkles, Star, Phone, ShieldCheck, Truck, Palette, ShoppingBag, Mail, MapPin, Clock } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest, buildWhatsAppUrl, formatINR } from '../lib/api';
 import { Reveal, StaggerContainer, StaggerItem, MarqueeStrip, EASE_PREMIUM } from '../components/MotionPrimitives';
@@ -312,21 +312,62 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* 7. WHATSAPP CTA */}
-      <section className="section" style={{ background: 'linear-gradient(125deg, var(--brand-deep), var(--brand))', color: '#fff' }}>
-        <div className="container" style={{ textAlign: 'center', maxWidth: 740 }}>
+      {/* 7. REDESIGNED "NEED HELP ORDERING?" CTA CARD */}
+      <section className="help-cta-section">
+        <div className="container">
           <Reveal>
-            <span className="eyebrow" style={{ color: '#f3d9a4' }}>Need Help Ordering?</span>
-            <h2 style={{ color: '#fff', fontSize: 'clamp(2rem, 3.6vw, 2.9rem)', marginBottom: 14 }}>
-              Call or WhatsApp {settings.phone}
-            </h2>
-            <p style={{ color: 'rgba(255,255,255,0.84)', marginBottom: 28 }}>
-              Share your print size, photo frame idea, album sheet count, or wedding makeup date — our studio responds quickly!
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 14, flexWrap: 'wrap' }}>
-              <a href={buildWhatsAppUrl(settings.whatsapp)} target="_blank" rel="noreferrer" className="btn btn-whatsapp"><MessageCircle size={18} /> WhatsApp Now</a>
-              <a href={`tel:${settings.phone}`} className="btn btn-gold"><Phone size={17} /> Call Studio</a>
-              <Link to="/contact" className="btn btn-outline-light">Contact Page</Link>
+            <div className="help-cta-card">
+              <div style={{ position: 'relative', zIndex: 1 }}>
+                <span className="eyebrow" style={{ color: '#f3d9a4' }}>Need Help Ordering?</span>
+                <h2 style={{ color: '#fff', fontSize: 'clamp(1.95rem, 3.4vw, 2.75rem)', marginBottom: 12 }}>
+                  Talk Directly With Our Trichy Sirugambur Studio
+                </h2>
+                <p style={{ color: 'rgba(235,245,246,0.84)', maxWidth: 520, marginBottom: 26 }}>
+                  Need help with print sizes, custom photo frames, wedding album layouts, bulk quotes, or bridal makeup dates? Reach us anytime on WhatsApp, phone, or email!
+                </p>
+                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                  <a href={buildWhatsAppUrl(settings.whatsapp)} target="_blank" rel="noreferrer" className="btn btn-whatsapp">
+                    <MessageCircle size={18} /> WhatsApp Now
+                  </a>
+                  <a href={`tel:${settings.phone}`} className="btn btn-gold">
+                    <Phone size={17} /> Call Studio
+                  </a>
+                  <Link to="/contact" className="btn btn-outline-light">
+                    Open Contact Page <ArrowRight size={16} />
+                  </Link>
+                </div>
+              </div>
+
+              <div className="help-cta-info-box">
+                <a href={`tel:${settings.phone}`} className="help-cta-row">
+                  <span className="help-cta-icon"><Phone size={18} /></span>
+                  <div>
+                    <small style={{ display: 'block', color: 'rgba(235,245,246,0.72)', fontSize: '0.72rem' }}>Phone &amp; WhatsApp</small>
+                    <strong style={{ color: '#fff', fontSize: '0.96rem' }}>{settings.phone}</strong>
+                  </div>
+                </a>
+                <a href={`mailto:${settings.email}`} className="help-cta-row">
+                  <span className="help-cta-icon"><Mail size={18} /></span>
+                  <div>
+                    <small style={{ display: 'block', color: 'rgba(235,245,246,0.72)', fontSize: '0.72rem' }}>Email Support</small>
+                    <strong style={{ color: '#fff', fontSize: '0.92rem', wordBreak: 'break-all' }}>{settings.email}</strong>
+                  </div>
+                </a>
+                <div className="help-cta-row">
+                  <span className="help-cta-icon"><MapPin size={18} /></span>
+                  <div>
+                    <small style={{ display: 'block', color: 'rgba(235,245,246,0.72)', fontSize: '0.72rem' }}>Studio Location</small>
+                    <strong style={{ color: '#fff', fontSize: '0.9rem' }}>{settings.city}</strong>
+                  </div>
+                </div>
+                <div className="help-cta-row">
+                  <span className="help-cta-icon"><Clock size={18} /></span>
+                  <div>
+                    <small style={{ display: 'block', color: 'rgba(235,245,246,0.72)', fontSize: '0.72rem' }}>Working Hours</small>
+                    <strong style={{ color: '#fff', fontSize: '0.86rem' }}>{settings.hours}</strong>
+                  </div>
+                </div>
+              </div>
             </div>
           </Reveal>
         </div>

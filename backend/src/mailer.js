@@ -113,4 +113,98 @@ async function sendAdminConfirmationEmail({ userId, name, email, phone, confirmU
   return { sent: true, mode: 'smtp' };
 }
 
-module.exports = { isSmtpConfigured, sendAdminConfirmationEmail };
+async function sendPaymentReceiptEmail({ order, paymentId = '' }) {
+  const toEmail = String(order.email || '').trim();
+  if (!toEmail) return { sent: false, reason: 'no_email' };
+  const transporter = getTransporter();
+  if (!transporter) return { sent: false, mode: 'preview' };
+
+  const paidAt = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+  const items = Array.isArray(order.items) ? order.items : [];
+  const itemRowsHtml = items.map((it) => `
+    <tr>
+      <td style="padding:8px 12px;border-bottom:1px solid #e3dbd0;">${escapeHtml(it.item_name)} × ${Number(it.quantity || 1)}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #e3dbd0;text-align:right;font-weight:600;">₹${Number(it.unit_price || 0) * Number(it.quantity || 1)}</td>
+    </tr>
+  `).join('');
+
+  const itemLinesText = items.map((it) => `- ${it.item_name} x ${Number(it.quantity || 1)} = Rs.${Number(it.unit_price || 0) * Number(it.quantity || 1)}`);
+
+  const subject = `Payment Receipt — Order ${order.order_code} | AK Mukil Digital Studio`;
+  const text = [
+    `Hello ${order.customer_name},`,
+    '',
+    'Thank you for your payment! Here are your complete order & payment details:',
+    '',
+    `Order ID: ${order.order_code}`,
+    `Payment Status: ${order.payment_status}`,
+    paymentId ? `Payment ID: ${paymentId}` : null,
+    `Payment Method: ${order.payment_method === 'cod' ? 'Cash on Delivery / Pay at Pickup' : 'Online (Razorpay)'}`,
+    `Paid At: ${paidAt}`,
+    '',
+    'Items:',
+    ...itemLinesText,
+    `Subtotal: Rs.${order.subtotal}`,
+    `Delivery Charge: Rs.${order.delivery_charge || 0}`,
+    order.discount ? `Discount (${order.coupon_code || 'Coupon'}): -Rs.${order.discount}` : null,
+    `Total Amount: Rs.${order.total_amount}`,
+    '',
+    `Delivery Type: ${order.delivery_type}`,
+    order.address ? `Shipping Address: ${order.address}` : null,
+    order.awb_code ? `Courier: ${order.courier_name || 'Shiprocket'} | AWB: ${order.awb_code}` : null,
+    order.tracking_url ? `Track Shipment: ${order.tracking_url}` : null,
+    '',
+    'For any help, call/WhatsApp +91 73057 38603.',
+    '— AK Mukil Digital Studio, Trichy Sirugambur',
+  ].filter(Boolean).join('\n');
+
+  const html = `
+    <div style="font-family:Inter,Arial,sans-serif;background:#faf7f2;padding:28px 16px;color:#162022;">
+      <div style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e3dbd0;border-radius:16px;overflow:hidden;">
+        <div style="background:#062125;color:#f3d9a4;padding:22px 26px;">
+          <h1 style="margin:0;font-size:20px;color:#ffffff;">AK Mukil Digital Studio</h1>
+          <p style="margin:6px 0 0;font-size:13px;color:#f3d9a4;">Payment Receipt &amp; Order Confirmation</p>
+        </div>
+        <div style="padding:26px;">
+          <p style="margin:0 0 12px;font-size:15px;">Hello <strong>${escapeHtml(order.customer_name)}</strong>,</p>
+          <p style="margin:0 0 18px;font-size:14px;color:#526164;">
+            Thank you for shopping with us! Your payment details are confirmed below.
+          </p>
+          <table style="width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:18px;background:#faf7f2;border-radius:10px;overflow:hidden;">
+            <tr><td style="padding:9px 14px;color:#526164;border-bottom:1px solid #e3dbd0;">Order ID</td><td style="padding:9px 14px;font-weight:700;color:#0c3d43;border-bottom:1px solid #e3dbd0;">${escapeHtml(order.order_code)}</td></tr>
+            <tr><td style="padding:9px 14px;color:#526164;border-bottom:1px solid #e3dbd0;">Payment Status</td><td style="padding:9px 14px;font-weight:700;color:#166a45;border-bottom:1px solid #e3dbd0;">${escapeHtml(order.payment_status)}</td></tr>
+            ${paymentId ? `<tr><td style="padding:9px 14px;color:#526164;border-bottom:1px solid #e3dbd0;">Payment ID</td><td style="padding:9px 14px;font-weight:600;border-bottom:1px solid #e3dbd0;">${escapeHtml(paymentId)}</td></tr>` : ''}
+            <tr><td style="padding:9px 14px;color:#526164;border-bottom:1px solid #e3dbd0;">Payment Method</td><td style="padding:9px 14px;border-bottom:1px solid #e3dbd0;">${escapeHtml(order.payment_method === 'cod' ? 'COD / Pay at Pickup' : 'Online (Razorpay)')}</td></tr>
+            <tr><td style="padding:9px 14px;color:#526164;border-bottom:1px solid #e3dbd0;">Date &amp; Time</td><td style="padding:9px 14px;border-bottom:1px solid #e3dbd0;">${escapeHtml(paidAt)}</td></tr>
+            <tr><td style="padding:9px 14px;color:#526164;">Delivery Type</td><td style="padding:9px 14px;">${escapeHtml(order.delivery_type)}</td></tr>
+            ${order.address ? `<tr><td style="padding:9px 14px;color:#526164;border-top:1px solid #e3dbd0;">Shipping Address</td><td style="padding:9px 14px;border-top:1px solid #e3dbd0;">${escapeHtml(order.address)}</td></tr>` : ''}
+            ${order.awb_code ? `<tr><td style="padding:9px 14px;color:#526164;border-top:1px solid #e3dbd0;">Shiprocket Tracking</td><td style="padding:9px 14px;border-top:1px solid #e3dbd0;font-weight:600;">${escapeHtml(order.courier_name || 'Shiprocket')} · AWB: ${escapeHtml(order.awb_code)}</td></tr>` : ''}
+          </table>
+
+          <h3 style="margin:0 0 8px;font-size:14px;color:#062125;">Ordered Items</h3>
+          <table style="width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:16px;">
+            ${itemRowsHtml}
+            <tr><td style="padding:8px 12px;color:#526164;">Subtotal</td><td style="padding:8px 12px;text-align:right;">₹${Number(order.subtotal || 0)}</td></tr>
+            <tr><td style="padding:8px 12px;color:#526164;">Delivery Charge</td><td style="padding:8px 12px;text-align:right;">₹${Number(order.delivery_charge || 0)}</td></tr>
+            ${order.discount ? `<tr><td style="padding:8px 12px;color:#166a45;">Discount (${escapeHtml(order.coupon_code || 'Coupon')})</td><td style="padding:8px 12px;text-align:right;color:#166a45;">-₹${Number(order.discount)}</td></tr>` : ''}
+            <tr><td style="padding:10px 12px;font-weight:700;font-size:15px;border-top:2px solid #0c3d43;">Total Amount</td><td style="padding:10px 12px;text-align:right;font-weight:700;font-size:15px;color:#0c3d43;border-top:2px solid #0c3d43;">₹${Number(order.total_amount || 0)}</td></tr>
+          </table>
+
+          ${order.tracking_url ? `<div style="text-align:center;margin:20px 0;"><a href="${escapeHtml(order.tracking_url)}" style="display:inline-block;background:#0c3d43;color:#ffffff;text-decoration:none;font-weight:700;font-size:13.5px;padding:11px 24px;border-radius:999px;">Track Shipment</a></div>` : ''}
+          <p style="margin:14px 0 0;font-size:12px;color:#526164;">Need help? Call / WhatsApp <strong>+91 73057 38603</strong> · Trichy Sirugambur</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  await transporter.sendMail({
+    from: `"AK Mukil Digital Studio" <${SMTP_FROM}>`,
+    to: toEmail,
+    subject,
+    text,
+    html,
+  });
+  return { sent: true, mode: 'smtp' };
+}
+
+module.exports = { isSmtpConfigured, sendAdminConfirmationEmail, sendPaymentReceiptEmail };

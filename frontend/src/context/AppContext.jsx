@@ -9,7 +9,7 @@ export function AppProvider({ children }) {
     shop_name: 'AK Mukil Digital Studio',
     phone: '+91 73057 38603',
     whatsapp: '917305738603',
-    email: 'hello@akmukilstudio.com',
+    email: 'akdigitalstudio15@gmail.com',
     city: 'Trichy Sirugambur',
     address: 'Sirugambur, Tiruchirappalli (Trichy), Tamil Nadu',
     hours: 'Mon – Sat: 9:30 AM – 8:30 PM | Sun: By Appointment',

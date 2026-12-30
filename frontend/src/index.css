@@ -349,6 +349,344 @@ p { margin: 0 0 1rem; }
   .hero-store-grid { grid-template-columns: 1fr; }
 }
 
+/* ===================================================
+   DELIVERY LORRY (TRUCK) ORDER BUTTON ANIMATION
+   =================================================== */
+.truck-btn {
+  position: relative;
+  width: 100%;
+  height: 58px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--brand-deep) 0%, var(--brand) 100%);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12px 28px rgba(6, 33, 37, 0.28);
+  transition: transform 0.18s ease, background 0.35s ease, box-shadow 0.2s ease;
+}
+.truck-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(6, 33, 37, 0.36);
+}
+.truck-btn:disabled {
+  cursor: not-allowed;
+}
+.truck-btn.is-done {
+  background: linear-gradient(135deg, #13593a 0%, #1b874d 100%);
+}
+.truck-label-default,
+.truck-label-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  z-index: 2;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.truck-label-done {
+  position: absolute;
+  opacity: 0;
+  transform: translateY(12px);
+}
+.truck-btn.is-animating .truck-label-default,
+.truck-btn.is-done .truck-label-default {
+  opacity: 0;
+  transform: translateY(-12px);
+}
+.truck-btn.is-done .truck-label-done {
+  opacity: 1;
+  transform: translateY(0);
+}
+.truck-road {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 7px;
+  height: 2px;
+  background-image: repeating-linear-gradient(90deg, rgba(243, 217, 164, 0.7) 0 14px, transparent 14px 28px);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.truck-btn.is-animating .truck-road {
+  opacity: 1;
+  animation: roadScroll 0.45s linear infinite;
+}
+@keyframes roadScroll {
+  from { background-position-x: 0; }
+  to { background-position-x: -56px; }
+}
+.truck-scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+}
+.truck-btn.is-animating .truck-scene {
+  opacity: 1;
+}
+.truck-svg {
+  width: 82px;
+  height: 38px;
+  transform: translateX(-160px);
+}
+.truck-btn.is-animating .truck-svg {
+  animation: lorryDrive 2.2s cubic-bezier(0.35, 0, 0.25, 1) forwards;
+}
+@keyframes lorryDrive {
+  0%   { transform: translateX(-150px); }
+  22%  { transform: translateX(0px); }
+  46%  { transform: translateX(0px) translateY(0); }
+  52%  { transform: translateX(4px) translateY(1.5px); }
+  60%  { transform: translateX(8px) translateY(0); }
+  100% { transform: translateX(260px); }
+}
+.truck-parcel {
+  position: absolute;
+  top: 8px;
+  left: calc(50% - 14px);
+  width: 14px;
+  height: 12px;
+  border-radius: 3px;
+  background: #f3d9a4;
+  border: 1.5px solid #9f701e;
+}
+.truck-wind {
+  opacity: 0;
+}
+.truck-btn.is-animating .truck-wind {
+  animation: windFade 0.55s ease-in-out infinite alternate;
+}
+@keyframes windFade {
+  from { opacity: 0.2; }
+  to { opacity: 0.9; }
+}
+
+/* ===================================================
+   REDESIGNED CHECKOUT PAGE (MODERN STEPPER + CARDS)
+   =================================================== */
+.checkout-hero {
+  background: linear-gradient(135deg, #fffdf8 0%, #f3ede1 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 36px 0 28px;
+}
+.checkout-steps {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.checkout-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: #fff;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.checkout-step.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.checkout-step.done {
+  background: var(--success-bg);
+  border-color: #b5dfc9;
+  color: var(--success);
+}
+.checkout-layout {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: 28px;
+  align-items: start;
+}
+.checkout-panel {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  box-shadow: var(--shadow-xs);
+}
+.checkout-section-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.checkout-num {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+  font-weight: 800;
+  font-size: 0.88rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.option-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.option-card {
+  position: relative;
+  text-align: left;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: var(--canvas);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.option-card:hover {
+  border-color: var(--brand);
+}
+.option-card.active {
+  background: var(--brand-tint);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(12, 61, 67, 0.1);
+}
+.option-card strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--brand-deep);
+  margin-top: 6px;
+}
+.option-card span {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.payment-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.summary-sticky {
+  position: sticky;
+  top: 92px;
+}
+.summary-item {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.summary-item img {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+}
+.trust-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ===================================================
+   REDESIGNED "NEED HELP ORDERING?" CTA SECTION
+   =================================================== */
+.help-cta-section {
+  padding: 72px 0;
+  background: var(--canvas);
+}
+.help-cta-card {
+  position: relative;
+  border-radius: 28px;
+  overflow: hidden;
+  background: linear-gradient(125deg, #062125 0%, #0d464d 58%, #155c65 100%);
+  color: #fff;
+  padding: 48px;
+  display: grid;
+  grid-template-columns: 1.18fr 0.82fr;
+  gap: 36px;
+  align-items: center;
+  box-shadow: var(--shadow-lg);
+}
+.help-cta-card::before {
+  content: '';
+  position: absolute;
+  right: -90px;
+  top: -90px;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(201, 150, 59, 0.35), transparent 70%);
+  pointer-events: none;
+}
+.help-cta-info-box {
+  position: relative;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(243, 217, 164, 0.28);
+  backdrop-filter: blur(12px);
+  border-radius: 20px;
+  padding: 24px;
+  display: grid;
+  gap: 14px;
+}
+.help-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  transition: background 0.18s ease;
+}
+.help-cta-row:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.help-cta-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: rgba(201, 150, 59, 0.25);
+  color: var(--accent-light);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+@media (max-width: 960px) {
+  .checkout-layout { grid-template-columns: 1fr; }
+  .summary-sticky { position: static; }
+  .help-cta-card { grid-template-columns: 1fr; padding: 34px 26px; }
+}
+@media (max-width: 640px) {
+  .option-cards, .payment-cards { grid-template-columns: 1fr; }
+}
+
 /* Page Banner */
 .page-banner {
   position: relative; background: linear-gradient(125deg, var(--brand-deep) 0%, var(--brand) 70%);

@@ -60,16 +60,22 @@ async function seedDatabase() {
     address: 'Sirugambur, Tiruchirappalli (Trichy), Tamil Nadu',
     phone: '+91 73057 38603',
     whatsapp: '917305738603',
-    email: 'hello@akmukilstudio.com',
+    email: 'akdigitalstudio15@gmail.com',
     hours: 'Mon – Sat: 9:30 AM – 8:30 PM | Sun: By Appointment',
     delivery_charge: '60',
     free_delivery_above: '999',
     offer_banner: '🎉 Festive Offer: Use code WELCOME10 for 10% OFF orders above ₹500 • Free local pickup in Trichy Sirugambur!',
     maps_query: 'Sirugambur, Tiruchirappalli, Tamil Nadu',
+    auto_shiprocket: 'true',
   };
   for (const [key, value] of Object.entries(defaults)) {
     await Setting.updateOne({ key }, { $setOnInsert: { key, value } }, { upsert: true });
   }
+  // Ensure old placeholder email is migrated to the official studio email
+  await Setting.updateOne(
+    { key: 'email', value: 'hello@akmukilstudio.com' },
+    { $set: { value: 'akdigitalstudio15@gmail.com' } }
+  );
 
   // 3. Coupons
   if (await Coupon.countDocuments() === 0) {

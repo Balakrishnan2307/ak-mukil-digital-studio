@@ -728,6 +728,21 @@ export default function AdminPage() {
                   <div key={k} className="form-field"><label>{lbl}</label><input className="input" value={siteSettings[k] || ''} onChange={(e) => setSiteSettings({ ...siteSettings, [k]: e.target.value })} /></div>
                 ))}
                 <div className="form-field full"><label>Address</label><input className="input" value={siteSettings.address || ''} onChange={(e) => setSiteSettings({ ...siteSettings, address: e.target.value })} /></div>
+                <div className="form-field full">
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: '10px 14px', borderRadius: 10, background: 'var(--canvas)', border: '1px solid var(--border)' }}>
+                    <input
+                      type="checkbox"
+                      checked={String(siteSettings.auto_shiprocket ?? 'true') === 'true'}
+                      onChange={(e) => setSiteSettings({ ...siteSettings, auto_shiprocket: e.target.checked ? 'true' : 'false' })}
+                    />
+                    <span>
+                      <strong>Auto-Send Delivery Orders to Shiprocket</strong>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--muted)', fontWeight: 400 }}>
+                        Automatically creates a Shiprocket shipment as soon as a Delivery order is placed/paid.
+                      </div>
+                    </span>
+                  </label>
+                </div>
                 <div className="form-field full"><button type="submit" className="btn btn-primary btn-sm">Save Changes</button></div>
               </div>
             </form>
