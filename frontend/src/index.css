@@ -350,8 +350,193 @@ p { margin: 0 0 1rem; }
 }
 
 /* ===================================================
-   "ON THE RAIL" ACCORDION EXPAND-ON-HOVER HERO
+   ANIMATED COURIER & DELIVERY LORRY HERO
    =================================================== */
+.hero-delivery {
+  padding: 48px 0 56px;
+  background:
+    radial-gradient(circle at 86% 18%, rgba(201, 150, 59, 0.16), transparent 44%),
+    radial-gradient(circle at 10% 80%, rgba(12, 61, 67, 0.09), transparent 42%),
+    linear-gradient(180deg, #fffdf9 0%, var(--canvas) 100%);
+  border-bottom: 1px solid var(--border);
+}
+.hero-delivery-grid {
+  display: grid;
+  grid-template-columns: 0.96fr 1.04fr;
+  gap: 40px;
+  align-items: center;
+}
+.courier-stage-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: var(--shadow-md);
+}
+.courier-stage-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.courier-sky {
+  position: relative;
+  height: 225px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #e7f1f4 0%, #f7f4ec 78%);
+  border: 1px solid var(--border);
+}
+.courier-cloud {
+  position: absolute;
+  width: 68px;
+  height: 22px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.85);
+}
+.courier-building {
+  position: absolute;
+  bottom: 42px;
+  width: 78px;
+  height: 82px;
+  background: #fff;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px 10px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 0;
+}
+.courier-shop { left: 16px; }
+.courier-home { right: 16px; }
+.courier-roof-shop {
+  position: absolute;
+  top: -12px;
+  left: -4px;
+  right: -4px;
+  background: var(--brand-deep);
+  color: var(--accent-light);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+  padding: 4px 0;
+  border-radius: 6px;
+}
+.courier-roof-home {
+  position: absolute;
+  top: -16px;
+  left: -6px;
+  right: -6px;
+  height: 20px;
+  background: var(--accent-deep);
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+}
+.courier-home-label {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--brand-deep);
+  margin-bottom: 14px;
+}
+.courier-window-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.courier-window-row span {
+  width: 16px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--brand-tint);
+  border: 1px solid var(--border);
+}
+.courier-door {
+  width: 22px;
+  height: 28px;
+  background: var(--brand);
+  border-radius: 4px 4px 0 0;
+}
+.courier-road {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 42px;
+  background: #273235;
+  display: flex;
+  align-items: center;
+}
+.courier-road-dashes {
+  width: 100%;
+  height: 3px;
+  background-image: repeating-linear-gradient(90deg, rgba(243, 217, 164, 0.8) 0 18px, transparent 18px 36px);
+}
+.courier-road-dashes.moving {
+  animation: roadScroll 0.4s linear infinite;
+}
+.courier-lorry-wrap {
+  position: absolute;
+  bottom: 24px;
+  z-index: 3;
+}
+.courier-man-wrap {
+  position: absolute;
+  bottom: 26px;
+  z-index: 4;
+}
+.courier-parcel-pop {
+  position: absolute;
+  left: 88px;
+  bottom: 66px;
+  font-size: 1.5rem;
+  z-index: 5;
+}
+.courier-delivered-pop {
+  position: absolute;
+  right: 16px;
+  top: 22px;
+  background: var(--success);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+  z-index: 5;
+}
+.courier-stage-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.courier-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.courier-pill.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+@media (max-width: 960px) {
+  .hero-delivery-grid { grid-template-columns: 1fr; }
+  .courier-stage-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .hero-rail-section {
   position: relative;
   background: #ffffff;
