@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, MessageCircle, Star, Phone, ShieldCheck, Truck, Palette, Mail, MapPin, Clock, Sparkles } from 'lucide-react';
+import { ArrowRight, MessageCircle, Star, Phone, ShieldCheck, Truck, Palette, Mail, MapPin, Clock, X, ShoppingBag } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest, buildWhatsAppUrl, formatINR } from '../lib/api';
-import { Reveal, StaggerContainer, StaggerItem, MarqueeStrip } from '../components/MotionPrimitives';
+import { Reveal, StaggerContainer, StaggerItem, EASE_PREMIUM } from '../components/MotionPrimitives';
 import CourierHeroScene from '../components/CourierHeroScene';
 
 export default function HomePage() {
@@ -12,74 +12,156 @@ export default function HomePage() {
   const [products, setProducts] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [activeCat, setActiveCat] = useState('all');
+  const [railIdx, setRailIdx] = useState(2);
+  const [inspectItem, setInspectItem] = useState(null);
+  const [inspectView, setInspectView] = useState('preview');
 
   useEffect(() => {
     apiRequest('/api/products').then(setProducts).catch(() => {});
     apiRequest('/api/reviews').then(setReviews).catch(() => {});
   }, []);
 
+  const railList = products.filter((p) => p.featured).slice(0, 8);
+  const activeRail = railList[railIdx] || railList[0] || products[0];
+
   const visibleProducts = (activeCat === 'all' ? products : products.filter((p) => p.category_slug === activeCat)).slice(0, 8);
 
   return (
     <>
-      {/* 1. ANIMATED COURIER & DELIVERY LORRY HERO */}
-      <section className="hero-delivery">
-        <div className="container hero-delivery-grid">
-          <div>
-            <span className="hero-store-badge">
-              <Sparkles size={13} /> {settings.shop_name} · {settings.city}
-            </span>
-            <h1 className="hero-store-title">
-              Order Online, We Pack, <em>Lorry Dispatches</em> &amp; Deliver!
-            </h1>
-            <p className="hero-store-lead">
-              Custom Printing, Flex &amp; Banners, Photo Frames, Wedding Albums, Fancy Gifts &amp; Bridal Makeup — live Shiprocket courier rates &amp; doorstep delivery across Tamil Nadu.
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-              <a href="#top-products" className="btn btn-primary">
-                Shop Products <ArrowRight size={17} />
-              </a>
-              <a href={buildWhatsAppUrl(settings.whatsapp)} target="_blank" rel="noreferrer" className="btn btn-whatsapp">
-                <MessageCircle size={17} /> WhatsApp Order
-              </a>
-              <Link to="/track-order" className="btn btn-outline">
-                Track Order
-              </Link>
-            </div>
-            <div className="hero-quick-chips">
-              {categories.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  className="hero-quick-chip"
-                  onClick={() => {
-                    setActiveCat(c.slug);
-                    document.getElementById('top-products')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                >
-                  {c.name}
-                </button>
-              ))}
+      {/* 1. "ON THE RAIL" ACCORDION EXPAND-ON-HOVER HERO */}
+      <section className="hero-rail-section">
+        <div className="container">
+          <div className="hero-rail-header">
+            ON THE RAIL &nbsp;·&nbsp; <span>{settings.shop_name} · {settings.city}</span>
+          </div>
+
+          <div className="hero-rail-wrap">
+            <div className="hero-rail-bar" aria-hidden="true" />
+            <div className="hero-rail-items">
+              {railList.map((item, idx) => {
+                const isActive = idx === railIdx;
+                return (
+                  <div
+                    key={item.id}
+                    className={`rail-hanger-item ${isActive ? 'is-active' : ''}`}
+                    onMouseEnter={() => setRailIdx(idx)}
+                    onClick={() => {
+                      if (isActive) {
+                        setInspectItem(item);
+                        setInspectView('preview');
+                      } else {
+                        setRailIdx(idx);
+                      }
+                    }}
+                  >
+                    <div className="rail-hook" aria-hidden="true" />
+                    <div className="rail-card">
+                      <img src={item.image} alt={item.name} />
+                      <span className="rail-price-tag">{formatINR(item.price)}</span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          <CourierHeroScene />
+          {activeRail && (
+            <div className="hero-rail-caption">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeRail.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22 }}
+                >
+                  <h1>{activeRail.name}</h1>
+                  <div className="hero-rail-hint">
+                    Hover to scan · Click to inspect · <strong>{formatINR(activeRail.price)}</strong>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+              <Link to="/shop" className="btn btn-outline btn-sm">
+                Explore {settings.shop_name} <ArrowRight size={15} />
+              </Link>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* 2. SLIM ANIMATED TICKER */}
-      <MarqueeStrip
-        items={[
-          'Use Code WELCOME10 for 10% OFF',
-          'Printing Services',
-          'Flex & Banner',
-          'Wedding Makeup',
-          'Custom Photo Frames',
-          'Album Designing',
-          'Fancy Store & Gifts',
-          'Free Local Pickup in Trichy Sirugambur',
-        ]}
-      />
+      {/* Quick-Inspect Modal (from video) */}
+      <AnimatePresence>
+        {inspectItem && (
+          <motion.div
+            className="inspect-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={() => setInspectItem(null)}
+          >
+            <button type="button" className="inspect-close" onClick={() => setInspectItem(null)}>
+              Close <X size={16} />
+            </button>
+
+            <motion.div
+              style={{ textAlign: 'center', maxWidth: 460, width: '100%' }}
+              initial={{ scale: 0.92, y: 18 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.94, y: 10 }}
+              transition={{ duration: 0.28, ease: EASE_PREMIUM }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="inspect-img-box" style={{ margin: '0 auto 18px' }}>
+                <img src={inspectItem.image} alt={inspectItem.name} />
+              </div>
+              <span style={{ fontSize: '0.76rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--accent-deep)' }}>
+                {inspectItem.category_name}
+              </span>
+              <h2 style={{ fontSize: '1.65rem', margin: '4px 0 6px' }}>{inspectItem.name}</h2>
+
+              <div className="inspect-tabs">
+                <button type="button" className={`inspect-tab ${inspectView === 'preview' ? 'active' : ''}`} onClick={() => setInspectView('preview')}>
+                  Preview
+                </button>
+                <button type="button" className={`inspect-tab ${inspectView === 'details' ? 'active' : ''}`} onClick={() => setInspectView('details')}>
+                  Details
+                </button>
+              </div>
+
+              {inspectView === 'details' && (
+                <p style={{ fontSize: '0.9rem', color: 'var(--muted)', marginBottom: 16 }}>
+                  {inspectItem.description || inspectItem.short_description}
+                </p>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+                <strong style={{ fontSize: '1.25rem', color: 'var(--brand-deep)' }}>{formatINR(inspectItem.price)}</strong>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => {
+                    addToCart(inspectItem, 1);
+                    setInspectItem(null);
+                  }}
+                >
+                  <ShoppingBag size={15} /> Add to Cart
+                </button>
+                <Link to={`/product/${inspectItem.slug}`} className="btn btn-outline btn-sm" onClick={() => setInspectItem(null)}>
+                  View in the shop →
+                </Link>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 2. ANIMATED COURIER & DELIVERY LORRY STRIP */}
+      <section className="section" style={{ padding: '28px 0', background: 'linear-gradient(135deg, #f8faf8 0%, #eff5f0 100%)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
+        <div className="container">
+          <CourierHeroScene />
+        </div>
+      </section>
 
       {/* 3. PRODUCTS RIGHT AT THE TOP WITH FILTER TABS */}
       <section id="top-products" className="section section-white" style={{ paddingTop: 56 }}>
