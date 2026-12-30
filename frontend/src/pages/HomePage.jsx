@@ -1,10 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, MessageCircle, Sparkles, Star, Phone, ShieldCheck, Truck, Palette, ShoppingBag, Mail, MapPin, Clock } from 'lucide-react';
+import { ArrowRight, ArrowLeft, MessageCircle, Sparkles, Star, Phone, ShieldCheck, Truck, Palette, Plus, Mail, MapPin, Clock } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest, buildWhatsAppUrl, formatINR } from '../lib/api';
 import { Reveal, StaggerContainer, StaggerItem, MarqueeStrip, EASE_PREMIUM } from '../components/MotionPrimitives';
+
+const HERO_PALETTES = [
+  { bg: '#f6d5b8', circle: '#eec199', word: 'Frames' },
+  { bg: '#d7ded8', circle: '#c3cec5', word: 'Albums' },
+  { bg: '#cfd9df', circle: '#bccad3', word: 'Printing' },
+  { bg: '#e3d5dc', circle: '#d4bec9', word: 'Bridal' },
+  { bg: '#e6dfd3', circle: '#d7cdbc', word: 'Gifts' },
+];
 
 export default function HomePage() {
   const { settings, categories, addToCart } = useApp();
@@ -27,141 +35,115 @@ export default function HomePage() {
     return () => clearInterval(t);
   }, [spotlightList.length]);
 
+  const palette = HERO_PALETTES[spotIdx % HERO_PALETTES.length];
+  const nextSpot = spotlightList[(spotIdx + 1) % Math.max(1, spotlightList.length)] || currentSpot;
+
   const visibleProducts = (activeCat === 'all' ? products : products.filter((p) => p.category_slug === activeCat)).slice(0, 8);
 
   return (
     <>
-      {/* 1. BRAND-NEW LIGHT EDITORIAL SPLIT HERO WITH LIVE PRODUCT SPOTLIGHT */}
-      <section className="hero-store">
-        <div className="container hero-store-grid">
-          <div>
-            <motion.span
-              className="hero-store-badge"
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: EASE_PREMIUM }}
-            >
-              <Sparkles size={13} /> {settings.shop_name} · {settings.city}
-            </motion.span>
-            <motion.h1
-              className="hero-store-title"
-              initial={{ opacity: 0, y: 22 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, delay: 0.08, ease: EASE_PREMIUM }}
-            >
-              Shop Custom Prints, Frames, Gifts &amp; <em>Bridal Packages</em>
-            </motion.h1>
-            <motion.p
-              className="hero-store-lead"
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.16, ease: EASE_PREMIUM }}
-            >
-              Upload your design or photo, customize size &amp; material, apply coupon <strong>WELCOME10</strong>, and pay securely online with live order tracking.
-            </motion.p>
-            <motion.div
-              style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.24, ease: EASE_PREMIUM }}
-            >
-              <a href="#top-products" className="btn btn-primary">
-                Browse Products <ArrowRight size={17} />
-              </a>
-              <a href={buildWhatsAppUrl(settings.whatsapp)} target="_blank" rel="noreferrer" className="btn btn-whatsapp">
-                <MessageCircle size={17} /> WhatsApp
-              </a>
-              <Link to="/track-order" className="btn btn-outline">
-                Track Order
-              </Link>
-            </motion.div>
+      {/* 1. KINETIC EDITORIAL HERO (INSPIRED BY REFERENCE VIDEO) */}
+      <section className="hero-kinetic" style={{ backgroundColor: palette.bg }}>
+        <div className="hero-kinetic-circle" style={{ backgroundColor: palette.circle }} />
 
+        {/* Giant kinetic background typography */}
+        <div className="hero-kinetic-word-wrap">
+          <AnimatePresence mode="wait">
             <motion.div
-              className="hero-quick-chips"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.35, duration: 0.55 }}
+              key={`${spotIdx}-${palette.word}`}
+              className="hero-kinetic-word"
+              initial={{ x: '26%', opacity: 0 }}
+              animate={{ x: '0%', opacity: 1 }}
+              exit={{ x: '-26%', opacity: 0 }}
+              transition={{ duration: 0.65, ease: EASE_PREMIUM }}
             >
-              {categories.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  className="hero-quick-chip"
-                  onClick={() => {
-                    setActiveCat(c.slug);
-                    document.getElementById('top-products')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                >
-                  {c.name}
-                </button>
-              ))}
+              {palette.word}
             </motion.div>
+          </AnimatePresence>
+        </div>
+
+        <div className="container hero-kinetic-inner">
+          <div className="hero-kinetic-left">
+            <span className="hero-store-badge" style={{ background: 'rgba(255,255,255,0.72)', borderColor: 'rgba(6,33,37,0.12)' }}>
+              <Sparkles size={13} /> {settings.shop_name} · {settings.city}
+            </span>
+            <AnimatePresence mode="wait">
+              {currentSpot && (
+                <motion.div
+                  key={currentSpot.id}
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -14 }}
+                  transition={{ duration: 0.42, ease: EASE_PREMIUM }}
+                >
+                  <h1 style={{ fontSize: 'clamp(1.9rem, 3.2vw, 2.7rem)', marginBottom: 10 }}>
+                    {currentSpot.name}
+                  </h1>
+                  <p className="hero-kinetic-desc">
+                    {currentSpot.short_description} — Crafted at our {settings.city} studio with live Shiprocket delivery &amp; Razorpay checkout.
+                  </p>
+                  <div className="hero-kinetic-cta-row">
+                    <button
+                      type="button"
+                      className="hero-kinetic-add"
+                      onClick={() => addToCart(currentSpot, 1)}
+                    >
+                      <span className="hero-kinetic-plus"><Plus size={16} /></span>
+                      <span>Add to Cart</span>
+                    </button>
+                    <Link to={`/product/${currentSpot.slug}`} className="btn btn-primary btn-sm">
+                      Order Now <ArrowRight size={15} />
+                    </Link>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
-          {/* Right side: Auto-rotating Spotlight Product Card */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.72, delay: 0.18, ease: EASE_PREMIUM }}
-          >
+          <div className="hero-kinetic-stage">
             {currentSpot && (
-              <div className="hero-spotlight">
-                <span className="hero-floating-tag">Featured Spotlight</span>
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={currentSpot.id}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    transition={{ duration: 0.38, ease: EASE_PREMIUM }}
-                  >
-                    <Link to={`/product/${currentSpot.slug}`} className="hero-spotlight-media" style={{ display: 'block' }}>
-                      <img src={currentSpot.image} alt={currentSpot.name} />
-                      <span className={`badge ${currentSpot.stock_status === 'In Stock' ? 'badge-success' : 'badge-gold'}`} style={{ position: 'absolute', bottom: 12, left: 12 }}>
-                        {currentSpot.stock_status}
-                      </span>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentSpot.id}
+                  style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                  initial={{ opacity: 0, x: 40 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -40 }}
+                  transition={{ duration: 0.52, ease: EASE_PREMIUM }}
+                >
+                  <Link to={`/product/${currentSpot.slug}`} className="hero-kinetic-img-main">
+                    <img src={currentSpot.image} alt={currentSpot.name} />
+                  </Link>
+                  {nextSpot && (
+                    <Link to={`/product/${nextSpot.slug}`} className="hero-kinetic-img-sec">
+                      <img src={nextSpot.image} alt={nextSpot.name} />
                     </Link>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent-deep)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-                      {currentSpot.category_name}
-                    </span>
-                    <h3 style={{ fontSize: '1.35rem', margin: '4px 0 6px' }}>{currentSpot.name}</h3>
-                    <p style={{ fontSize: '0.88rem', color: 'var(--muted)', marginBottom: 14 }}>{currentSpot.short_description}</p>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                      <div>
-                        <strong style={{ fontSize: '1.38rem', color: 'var(--brand-deep)' }}>{formatINR(currentSpot.price)}</strong>
-                        {currentSpot.compare_price && (
-                          <span style={{ fontSize: '0.84rem', color: 'var(--muted)', textDecoration: 'line-through', marginLeft: 8 }}>
-                            {formatINR(currentSpot.compare_price)}
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ display: 'flex', gap: 8 }}>
-                        <Link to={`/product/${currentSpot.slug}`} className="btn btn-outline btn-sm">Details</Link>
-                        <button type="button" className="btn btn-gold btn-sm" onClick={() => addToCart(currentSpot, 1)}>
-                          <ShoppingBag size={14} /> Add
-                        </button>
-                      </div>
-                    </div>
+                  )}
+                  <motion.div
+                    className="hero-kinetic-price"
+                    initial={{ scale: 0.4, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 280, damping: 18, delay: 0.15 }}
+                  >
+                    {formatINR(currentSpot.price)}
                   </motion.div>
-                </AnimatePresence>
-
-                {spotlightList.length > 1 && (
-                  <div className="hero-spotlight-dots">
-                    {spotlightList.map((item, idx) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        aria-label={`View ${item.name}`}
-                        className={`hero-spotlight-dot ${idx === spotIdx ? 'active' : ''}`}
-                        onClick={() => setSpotIdx(idx)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
+                </motion.div>
+              </AnimatePresence>
             )}
-          </motion.div>
+          </div>
         </div>
+
+        {spotlightList.length > 1 && (
+          <div className="hero-kinetic-nav">
+            <button type="button" aria-label="Previous slide" onClick={() => setSpotIdx((i) => (i - 1 + spotlightList.length) % spotlightList.length)}>
+              <ArrowLeft size={16} />
+            </button>
+            <span>{spotIdx + 1} / {spotlightList.length}</span>
+            <button type="button" aria-label="Next slide" onClick={() => setSpotIdx((i) => (i + 1) % spotlightList.length)}>
+              <ArrowRight size={16} />
+            </button>
+          </div>
+        )}
       </section>
 
       {/* 2. SLIM ANIMATED TICKER */}

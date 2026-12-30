@@ -350,6 +350,195 @@ p { margin: 0 0 1rem; }
 }
 
 /* ===================================================
+   KINETIC EDITORIAL HERO (VIDEO-INSPIRED SHOWCASE)
+   =================================================== */
+.hero-kinetic {
+  position: relative;
+  min-height: 540px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 46px 0 42px;
+  transition: background-color 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hero-kinetic-circle {
+  position: absolute;
+  width: 580px;
+  height: 580px;
+  border-radius: 50%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: background-color 0.7s ease;
+}
+.hero-kinetic-word-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+.hero-kinetic-word {
+  font-family: var(--font-serif);
+  font-size: clamp(5.5rem, 17vw, 13.5rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  white-space: nowrap;
+  user-select: none;
+  color: rgba(255, 255, 255, 0.62);
+}
+.hero-kinetic-inner {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 0.95fr 1.15fr;
+  gap: 28px;
+  align-items: end;
+}
+.hero-kinetic-left {
+  padding-bottom: 12px;
+}
+.hero-kinetic-desc {
+  font-size: 0.98rem;
+  line-height: 1.58;
+  color: #1c282a;
+  max-width: 390px;
+  margin-bottom: 20px;
+}
+.hero-kinetic-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hero-kinetic-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 22px 11px 12px;
+  border-radius: 999px;
+  border: none;
+  background: #ffffff;
+  color: #062125;
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+  box-shadow: 0 12px 26px rgba(6, 33, 37, 0.14);
+  transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+.hero-kinetic-add:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px rgba(6, 33, 37, 0.2);
+}
+.hero-kinetic-plus {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #d95d39;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.hero-kinetic-stage {
+  position: relative;
+  height: 410px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hero-kinetic-img-main {
+  width: 290px;
+  height: 370px;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 26px 56px rgba(6, 33, 37, 0.24);
+  border: 5px solid rgba(255, 255, 255, 0.85);
+  position: relative;
+  z-index: 2;
+  transform: translateX(-48px);
+}
+.hero-kinetic-img-main img,
+.hero-kinetic-img-sec img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero-kinetic-img-sec {
+  width: 215px;
+  height: 270px;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 22px 48px rgba(6, 33, 37, 0.22);
+  border: 5px solid rgba(255, 255, 255, 0.9);
+  position: absolute;
+  right: 12px;
+  bottom: 0;
+  z-index: 3;
+}
+.hero-kinetic-price {
+  position: absolute;
+  top: 48px;
+  right: 175px;
+  z-index: 4;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: #172022;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.86rem;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.24);
+}
+.hero-kinetic-nav {
+  position: absolute;
+  right: 24px;
+  bottom: 18px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(8px);
+  padding: 6px 12px;
+  border-radius: 999px;
+  box-shadow: var(--shadow-xs);
+  font-weight: 700;
+  font-size: 0.84rem;
+  color: var(--brand-deep);
+}
+.hero-kinetic-nav button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--brand-deep);
+  padding: 4px;
+}
+
+@media (max-width: 900px) {
+  .hero-kinetic-inner { grid-template-columns: 1fr; }
+  .hero-kinetic-stage { height: 320px; }
+  .hero-kinetic-img-main { width: 220px; height: 280px; transform: translateX(-24px); }
+  .hero-kinetic-img-sec { width: 165px; height: 210px; right: 10px; }
+  .hero-kinetic-price { right: 120px; top: 20px; width: 58px; height: 58px; font-size: 0.78rem; }
+}
+
+/* ===================================================
    DELIVERY LORRY (TRUCK) ORDER BUTTON ANIMATION
    =================================================== */
 .truck-btn {
