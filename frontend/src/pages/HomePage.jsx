@@ -5,26 +5,43 @@ import { ArrowRight, MessageCircle, Star, Phone, ShieldCheck, Truck, Palette, Ma
 import { useApp } from '../context/AppContext';
 import { apiRequest, buildWhatsAppUrl, formatINR } from '../lib/api';
 import { Reveal, StaggerContainer, StaggerItem, EASE_PREMIUM } from '../components/MotionPrimitives';
-import CourierHeroScene from '../components/CourierHeroScene';
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 
 export default function HomePage() {
   const { settings, categories, addToCart } = useApp();
   const [products, setProducts] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [activeCat, setActiveCat] = useState('all');
-  const [railIdx, setRailIdx] = useState(2);
-  const [inspectItem, setInspectItem] = useState(null);
-  const [inspectView, setInspectView] = useState('preview');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('featured');
+  const [slideIdx, setSlideIdx] = useState(0);
+
+  const HERO_SLIDES = [
+    { badge: 'WELCOME10 · 10% OFF', title: 'Custom Printing, Banners & Digital Studio', desc: 'Visiting cards, flex banners, invitations & studio prints delivered fast across Tamil Nadu.', img: '/images/hero-studio.jpg', cta: '/shop?category=printing-services' },
+    { badge: 'BESTSELLERS', title: 'Handcrafted Photo Frames & Wall Art', desc: 'Premium wooden, matte black & antique gold frames with custom photo printing.', img: '/images/photo-frames.jpg', cta: '/shop?category=photo-frames' },
+    { badge: 'BRIDAL & EVENTS', title: 'Wedding Albums & Bridal Makeup', desc: 'Luxury lay-flat wedding albums and professional bridal makeup artistry in Trichy Sirugambur.', img: '/images/wedding-makeup.jpg', cta: '/shop?category=wedding-makeup' },
+  ];
 
   useEffect(() => {
     apiRequest('/api/products').then(setProducts).catch(() => {});
     apiRequest('/api/reviews').then(setReviews).catch(() => {});
   }, []);
 
-  const railList = products.filter((p) => p.featured).slice(0, 8);
-  const activeRail = railList[railIdx] || railList[0] || products[0];
+  useEffect(() => {
+    const t = setInterval(() => setSlideIdx((p) => (p + 1) % HERO_SLIDES.length), 5000);
+    return () => clearInterval(t);
+  }, []);
 
-  const visibleProducts = (activeCat === 'all' ? products : products.filter((p) => p.category_slug === activeCat)).slice(0, 8);
+  const visibleProducts = products
+    .filter((p) => activeCat === 'all' || p.category_slug === activeCat)
+    .filter((p) => !searchQuery.trim() || p.name.toLowerCase().includes(searchQuery.toLowerCase()) || (p.short_description || '').toLowerCase().includes(searchQuery.toLowerCase()))
+    .sort((a, b) => {
+      if (sortBy === 'price-asc') return Number(a.price) - Number(b.price);
+      if (sortBy === 'price-desc') return Number(b.price) - Number(a.price);
+      if (sortBy === 'name-asc') return a.name.localeCompare(b.name);
+      return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
+    })
+    .slice(0, 8);
 
   return (
     <>
