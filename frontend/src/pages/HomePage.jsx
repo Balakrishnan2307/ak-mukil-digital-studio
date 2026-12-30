@@ -1,72 +1,45 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, MessageCircle, Star, Phone, ShieldCheck, Truck, Palette, Mail, MapPin, Clock, Instagram, Heart } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest, buildWhatsAppUrl, formatINR } from '../lib/api';
 import { Reveal, StaggerContainer, StaggerItem, EASE_PREMIUM } from '../components/MotionPrimitives';
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import CourierHeroScene from '../components/CourierHeroScene';
 
 export default function HomePage() {
   const { settings, categories, addToCart } = useApp();
   const [products, setProducts] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [activeCat, setActiveCat] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState('featured');
-  const [slideIdx, setSlideIdx] = useState(0);
-
-  const HERO_SLIDES = [
-    { badge: 'WELCOME10 · 10% OFF', title: 'Custom Printing, Banners & Digital Studio', desc: 'Visiting cards, flex banners, invitations & studio prints delivered fast across Tamil Nadu.', img: '/images/hero-studio.jpg', cta: '/shop?category=printing-services' },
-    { badge: 'BESTSELLERS', title: 'Handcrafted Photo Frames & Wall Art', desc: 'Premium wooden, matte black & antique gold frames with custom photo printing.', img: '/images/photo-frames.jpg', cta: '/shop?category=photo-frames' },
-    { badge: 'BRIDAL & EVENTS', title: 'Wedding Albums & Bridal Makeup', desc: 'Luxury lay-flat wedding albums and professional bridal makeup artistry in Trichy Sirugambur.', img: '/images/wedding-makeup.jpg', cta: '/shop?category=wedding-makeup' },
-  ];
+  const [railIdx, setRailIdx] = useState(2);
+  const [inspectItem, setInspectItem] = useState(null);
+  const [inspectView, setInspectView] = useState('preview');
 
   useEffect(() => {
     apiRequest('/api/products').then(setProducts).catch(() => {});
     apiRequest('/api/reviews').then(setReviews).catch(() => {});
   }, []);
 
-  useEffect(() => {
-    const t = setInterval(() => setSlideIdx((p) => (p + 1) % HERO_SLIDES.length), 5000);
-    return () => clearInterval(t);
-  }, []);
+  const railList = products.filter((p) => p.featured).slice(0, 8);
+  const activeRail = railList[railIdx] || railList[0] || products[0];
 
-  const visibleProducts = products
-    .filter((p) => activeCat === 'all' || p.category_slug === activeCat)
-    .filter((p) => !searchQuery.trim() || p.name.toLowerCase().includes(searchQuery.toLowerCase()) || (p.short_description || '').toLowerCase().includes(searchQuery.toLowerCase()))
-    .sort((a, b) => {
-      if (sortBy === 'price-asc') return Number(a.price) - Number(b.price);
-      if (sortBy === 'price-desc') return Number(b.price) - Number(a.price);
-      if (sortBy === 'name-asc') return a.name.localeCompare(b.name);
-      return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
-    })
-    .slice(0, 8);
+  const visibleProducts = (activeCat === 'all' ? products : products.filter((p) => p.category_slug === activeCat)).slice(0, 8);
 
   return (
     <>
-      {/* 1. E-COMMERCE HERO SLIDER */}
-      <section style={{ background: '#072722', color: '#fff', position: 'relative' }}>
-        <div className="container" style={{ padding: '42px 20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 32, alignItems: 'center' }}>
-          <div>
-            <span style={{ display: 'inline-block', padding: '5px 12px', borderRadius: 999, background: 'rgba(230,213,154,0.16)', color: '#e6d59a', fontSize: '0.76rem', fontWeight: 700, marginBottom: 14 }}>{HERO_SLIDES[slideIdx].badge}</span>
-            <h1 style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.75rem)', lineHeight: 1.15, fontWeight: 800, margin: '0 0 14px', color: '#fff' }}>{HERO_SLIDES[slideIdx].title}</h1>
-            <p style={{ fontSize: '1rem', color: 'rgba(255,255,255,0.82)', lineHeight: 1.6, margin: '0 0 24px', maxWidth: 520 }}>{HERO_SLIDES[slideIdx].desc}</p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-              <Link to={HERO_SLIDES[slideIdx].cta} className="btn btn-primary" style={{ background: '#e6d59a', color: '#072722' }}>Shop Now <ArrowRight size={17} /></Link>
-              <a href={buildWhatsAppUrl(settings.whatsapp)} target="_blank" rel="noreferrer" className="btn btn-whatsapp"><MessageCircle size={17} /> WhatsApp Order</a>
-            </div>
+      {/* 1. HERO SECTION WITH 3D SCOOTER ANIMATION BELOW TEXT */}
+      <section className="hero-delivery" style={{ padding: '44px 0 36px' }}>
+        <div className="container" style={{ maxWidth: 920, textAlign: 'center', margin: '0 auto' }}>
+          <span className="hero-store-badge" style={{ margin: '0 auto 14px' }}>{settings.shop_name} · {settings.city}</span>
+          <h1 className="hero-store-title">Order Online, Track on <em>Mobile App</em> &amp; Fast Delivery!</h1>
+          <p className="hero-store-lead" style={{ margin: '0 auto 24px', maxWidth: 680 }}>Custom Printing, Photo Frames, Wedding Albums, Fancy Gifts &amp; Bridal Makeup — live tracking &amp; doorstep delivery across Tamil Nadu.</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12, marginBottom: 32 }}>
+            <a href="#top-products" className="btn btn-primary">Shop Products <ArrowRight size={17} /></a>
+            <a href={buildWhatsAppUrl(settings.whatsapp)} target="_blank" rel="noreferrer" className="btn btn-whatsapp"><MessageCircle size={17} /> WhatsApp Order</a>
+            <Link to="/track-order" className="btn btn-outline">Track Order</Link>
           </div>
-          <div style={{ position: 'relative', borderRadius: 18, overflow: 'hidden', height: 320, background: '#0b352e', boxShadow: '0 18px 36px rgba(0,0,0,0.3)' }}>
-            <img src={HERO_SLIDES[slideIdx].img} alt={HERO_SLIDES[slideIdx].title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            <button type="button" aria-label="Previous slide" onClick={() => setSlideIdx((p) => (p - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', width: 36, height: 36, borderRadius: '50%', border: 'none', background: 'rgba(0,0,0,0.55)', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' }}><ChevronLeft size={18} /></button>
-            <button type="button" aria-label="Next slide" onClick={() => setSlideIdx((p) => (p + 1) % HERO_SLIDES.length)} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', width: 36, height: 36, borderRadius: '50%', border: 'none', background: 'rgba(0,0,0,0.55)', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' }}><ChevronRight size={18} /></button>
-            <div style={{ position: 'absolute', bottom: 12, left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 8 }}>
-              {HERO_SLIDES.map((_, idx) => (
-                <button key={idx} type="button" aria-label={`Slide ${idx + 1}`} onClick={() => setSlideIdx(idx)} style={{ width: idx === slideIdx ? 22 : 8, height: 8, borderRadius: 999, border: 'none', background: idx === slideIdx ? '#e6d59a' : 'rgba(255,255,255,0.5)', cursor: 'pointer', transition: 'all 0.2s' }} />
-              ))}
-            </div>
-          </div>
+          <CourierHeroScene />
         </div>
       </section>
 
