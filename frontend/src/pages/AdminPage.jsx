@@ -457,7 +457,17 @@ export default function AdminPage() {
                           />
                         </td>
                       )}
-                      <td><strong>{o.order_code}</strong><div style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>{o.delivery_type}</div></td>
+                      <td>
+                        <strong>{o.order_code}</strong>
+                        <div style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>{o.delivery_type}</div>
+                        {o.courier_name && (
+                          <div style={{ marginTop: 4 }}>
+                            <span className="badge badge-teal" style={{ fontSize: '0.68rem', padding: '2px 7px' }}>
+                              {o.courier_name}{Number(o.delivery_charge) > 0 ? ` · ${formatINR(o.delivery_charge)}` : ' · Free'}
+                            </span>
+                          </div>
+                        )}
+                      </td>
                       <td>
                         <strong>{o.customer_name}</strong>
                         <div style={{ fontSize: '0.78rem' }}>{o.phone}</div>

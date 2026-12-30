@@ -1,8 +1,68 @@
 const nodemailer = require('nodemailer');
-const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = require('./config');
+const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, BREVO_API_KEY, RESEND_API_KEY } = require('./config');
 
 function isSmtpConfigured() {
-  return Boolean(SMTP_HOST && SMTP_USER && SMTP_PASS);
+  return Boolean(BREVO_API_KEY || RESEND_API_KEY || (SMTP_HOST && SMTP_USER && SMTP_PASS));
+}
+
+async function sendViaProvider({ to, subject, text, html }) {
+  // 1. Brevo HTTP API (works on Render Free tier!)
+  if (BREVO_API_KEY) {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': BREVO_API_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: 'AK Mukil Digital Studio', email: SMTP_FROM || 'akdigitalstudio15@gmail.com' },
+        to: [{ email: to }],
+        subject,
+        textContent: text,
+        htmlContent: html,
+      }),
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.message || `Brevo API error ${res.status}`);
+    }
+    return { sent: true, mode: 'brevo' };
+  }
+
+  // 2. Resend HTTP API (works on Render Free tier!)
+  if (RESEND_API_KEY) {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: `AK Mukil Digital Studio <${SMTP_FROM || 'onboarding@resend.dev'}>`,
+        to: [to],
+        subject,
+        text,
+        html,
+      }),
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.message || `Resend API error ${res.status}`);
+    }
+    return { sent: true, mode: 'resend' };
+  }
+
+  // 3. Fallback to SMTP (works locally; Render Free blocks port 587/465)
+  const transporter = getTransporter();
+  if (!transporter) return { sent: false, mode: 'preview' };
+  await transporter.sendMail({
+    from: `"AK Mukil Digital Studio" <${SMTP_FROM}>`,
+    to,
+    subject,
+    text,
+    html,
+  });
+  return { sent: true, mode: 'smtp' };
 }
 
 function getTransporter() {
@@ -98,26 +158,16 @@ async function sendAdminConfirmationEmail({ userId, name, email, phone, confirmU
     </div>
   `;
 
-  const transporter = getTransporter();
-  if (!transporter) {
+  if (!isSmtpConfigured()) {
     return { sent: false, mode: 'preview' };
   }
-
-  await transporter.sendMail({
-    from: `"AK Mukil Digital Studio" <${SMTP_FROM}>`,
-    to: email,
-    subject,
-    text,
-    html,
-  });
-  return { sent: true, mode: 'smtp' };
+  return sendViaProvider({ to: email, subject, text, html });
 }
 
 async function sendPaymentReceiptEmail({ order, paymentId = '' }) {
   const toEmail = String(order.email || '').trim();
   if (!toEmail) return { sent: false, reason: 'no_email' };
-  const transporter = getTransporter();
-  if (!transporter) return { sent: false, mode: 'preview' };
+  if (!isSmtpConfigured()) return { sent: false, mode: 'preview' };
 
   const paidAt = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
   const items = Array.isArray(order.items) ? order.items : [];
@@ -197,14 +247,7 @@ async function sendPaymentReceiptEmail({ order, paymentId = '' }) {
     </div>
   `;
 
-  await transporter.sendMail({
-    from: `"AK Mukil Digital Studio" <${SMTP_FROM}>`,
-    to: toEmail,
-    subject,
-    text,
-    html,
-  });
-  return { sent: true, mode: 'smtp' };
+  return sendViaProvider({ to: toEmail, subject, text, html });
 }
 
 module.exports = { isSmtpConfigured, sendAdminConfirmationEmail, sendPaymentReceiptEmail };

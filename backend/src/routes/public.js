@@ -298,8 +298,9 @@ router.post('/orders', optionalAuth, async (req, res) => {
   let autoShipResult = null;
   if (payment_method === 'cod') {
     autoShipResult = await tryAutoShiprocket(order);
-    await trySendPaymentReceipt(order, '');
   }
+  // Always send order confirmation email when email is provided (both COD & Razorpay)
+  await trySendPaymentReceipt(order, '');
 
   res.status(201).json({
     ok: true,
