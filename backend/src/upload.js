@@ -1,22 +1,12 @@
 const path = require('node:path');
-const crypto = require('node:crypto');
 const multer = require('multer');
-const { UPLOAD_DIR } = require('./config');
+const UploadedFile = require('./models/UploadedFile');
 
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf']);
 const ALLOWED_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.pdf']);
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname || '').toLowerCase();
-    const safeExt = ALLOWED_EXT.has(ext) ? ext : '.bin';
-    cb(null, `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${safeExt}`);
-  },
-});
-
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024, files: 1 },
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname || '').toLowerCase();
@@ -41,4 +31,14 @@ function handleUpload(fieldName) {
   };
 }
 
-module.exports = { handleUpload };
+async function saveUploadedFile(file) {
+  if (!file) return '';
+  const doc = await UploadedFile.create({
+    filename: file.originalname || 'upload',
+    mimetype: file.mimetype || 'application/octet-stream',
+    data: file.buffer,
+  });
+  return `/api/files/${doc._id}`;
+}
+
+module.exports = { handleUpload, saveUploadedFile };

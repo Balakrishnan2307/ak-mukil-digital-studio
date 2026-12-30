@@ -39,6 +39,19 @@ async function start() {
   app.use(express.urlencoded({ extended: true }));
   app.use('/uploads', express.static(UPLOAD_DIR));
 
+  const UploadedFile = require('./models/UploadedFile');
+  app.get('/api/files/:id', async (req, res) => {
+    try {
+      const file = await UploadedFile.findById(req.params.id);
+      if (!file) return res.status(404).end();
+      res.setHeader('Content-Type', file.mimetype);
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.send(file.data);
+    } catch {
+      res.status(404).end();
+    }
+  });
+
   app.use('/api/auth', authRoutes);
   app.use('/api', publicRoutes);
   app.use('/api/admin', adminRoutes);

@@ -1,7 +1,7 @@
 const express = require('express');
 const { User, Category, Product, Order, Payment, Enquiry, Setting, AuditLog } = require('../models');
 const { requireAuth, requireRole, hashPassword } = require('../auth');
-const { handleUpload } = require('../upload');
+const { handleUpload, saveUploadedFile } = require('../upload');
 const { logAudit } = require('../db');
 const shiprocket = require('../shiprocket');
 
@@ -63,9 +63,10 @@ router.post('/reports/reset', requireRole('admin'), async (req, res) => {
   });
 });
 
-router.post('/upload', handleUpload('file'), (req, res) => {
+router.post('/upload', handleUpload('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded.' });
-  res.status(201).json({ file_path: `/uploads/${req.file.filename}` });
+  const file_path = await saveUploadedFile(req.file);
+  res.status(201).json({ file_path });
 });
 
 router.get('/products', async (_req, res) => {

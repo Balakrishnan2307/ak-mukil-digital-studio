@@ -1,8 +1,8 @@
-const express = require('express');
+﻿const express = require('express');
 const crypto = require('node:crypto');
 const mongoose = require('mongoose');
 const { Category, Product, Coupon, Order, Payment, Enquiry, Review, Setting } = require('../models');
-const { handleUpload } = require('../upload');
+const { handleUpload, saveUploadedFile } = require('../upload');
 const { optionalAuth } = require('../auth');
 const { getConnectionMode, logAudit } = require('../db');
 const { RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET } = require('../config');
@@ -86,7 +86,7 @@ async function computeCoupon(code, subtotal) {
   const coupon = await Coupon.findOne({ code: clean, active: true }).lean();
   if (!coupon) return { coupon: null, discount: 0, error: 'Invalid or expired coupon code.' };
   if (subtotal < Number(coupon.min_order)) {
-    return { coupon: null, discount: 0, error: `Minimum order ₹${coupon.min_order} required for ${coupon.code}.` };
+    return { coupon: null, discount: 0, error: `Minimum order â‚¹${coupon.min_order} required for ${coupon.code}.` };
   }
   const discount = coupon.discount_type === 'percent'
     ? Math.round((subtotal * Number(coupon.discount_value)) / 100)
@@ -144,9 +144,10 @@ router.get('/reviews', async (_req, res) => {
   res.json(rows.map((r) => ({ ...r, id: String(r._id) })));
 });
 
-router.post('/uploads', handleUpload('file'), (req, res) => {
+router.post('/uploads', handleUpload('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file selected.' });
-  res.status(201).json({ file_path: `/uploads/${req.file.filename}`, original_name: req.file.originalname });
+  const file_path = await saveUploadedFile(req.file);
+  res.status(201).json({ file_path, original_name: req.file.originalname });
 });
 
 router.post('/coupons/validate', async (req, res) => {
@@ -182,7 +183,7 @@ router.post('/enquiries', handleUpload('attachment'), async (req, res) => {
     return res.status(400).json({ error: 'Name, phone, and message are required.' });
   }
   const enquiry_code = makeCode('ENQ');
-  const attachment_path = req.file ? `/uploads/${req.file.filename}` : '';
+  const attachment_path = req.file ? await saveUploadedFile(req.file) : '';
   await Enquiry.create({
     enquiry_code, customer_name, phone,
     email: String(req.body.email || ''),
@@ -241,7 +242,7 @@ router.post('/orders', optionalAuth, async (req, res) => {
   let selectedCourierName = '';
   let estimatedDelivery = String(req.body.estimated_delivery || '').trim();
   if (delivery_type === 'Local Pickup') {
-    estimatedDelivery = estimatedDelivery || 'Ready in 1–2 working days (Store Pickup)';
+    estimatedDelivery = estimatedDelivery || 'Ready in 1â€“2 working days (Store Pickup)';
   } else if (delivery_type === 'Delivery' && subtotal < freeAbove) {
     delivery_charge = Number(settings.delivery_charge || 60);
     const pinMatch = String(req.body.pincode || address || '').match(/\b\d{6}\b/);
