@@ -158,6 +158,7 @@ async function seedDatabase() {
       { sku: 'FNC-BOT-04', name: 'Custom Name Vacuum Water Bottle', slug: 'custom-name-water-bottle', item_type: 'product', short_description: '500ml stainless steel insulated bottle with print.', price: 449, compare_price: 599, stock_qty: 30, stock_status: 'In Stock', options: ['Black', 'White', 'Rose Gold'], image: '/images/coffee-mug.jpg', featured: false },
       { sku: 'FNC-HMP-05', name: 'Anniversary & Birthday Gift Hamper', slug: 'anniversary-birthday-gift-hamper', item_type: 'product', short_description: 'Curated box with mug, mini frame & greeting card.', price: 899, compare_price: 1199, stock_qty: 18, stock_status: 'In Stock', options: ['Standard Box', 'Luxury Box'], image: '/images/gift-hamper.jpg', featured: true },
       { sku: 'FNC-CRY-06', name: '3D Crystal LED Rotating Cube', slug: '3d-crystal-led-cube', item_type: 'product', short_description: 'Laser-etched photo crystal on rotating LED base.', price: 799, compare_price: 999, stock_qty: 15, stock_status: 'In Stock', options: ['Small', 'Medium'], image: '/images/fancy-store.jpg', featured: false },
+      { sku: 'FNC-MUG-07', name: 'Magic Photo Ceramic Mug', slug: 'magic-photo-ceramic-mug', item_type: 'product', short_description: 'Custom printed 330ml magic colour-change ceramic mug.', price: 299, compare_price: 399, stock_qty: 28, stock_status: 'In Stock', options: ['White Classic', 'Magic Black'], image: '/images/coffee-mug.jpg', featured: true },
     ],
   };
 
@@ -168,9 +169,13 @@ async function seedDatabase() {
     if (existingCount < 6) {
       const needed = items.slice(0, 6 - existingCount);
       for (const item of needed) {
-        const exists = await Product.findOne({ slug: item.slug });
-        if (!exists) {
-          await Product.create({ ...item, category: catId });
+        try {
+          const exists = await Product.findOne({ slug: item.slug });
+          if (!exists) {
+            await Product.create({ ...item, category: catId });
+          }
+        } catch (err) {
+          console.warn('Seed skip:', item.slug, err.message);
         }
       }
     }
