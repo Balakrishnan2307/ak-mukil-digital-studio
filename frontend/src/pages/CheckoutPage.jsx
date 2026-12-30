@@ -626,12 +626,6 @@ export default function CheckoutPage() {
                   ))}
                 </div>
 
-                {/* Coupon */}
-                <div style={{ display: 'flex', gap: 8, margin: '18px 0' }}>
-                  <input className="input" placeholder="Coupon (WELCOME10)" value={couponInput} onChange={(e) => setCouponInput(e.target.value)} />
-                  <button type="button" className="btn btn-outline btn-sm" onClick={applyCoupon}><Tag size={14} /> Apply</button>
-                </div>
-
                 {/* Totals */}
                 <div style={{ display: 'grid', gap: 8, fontSize: '0.92rem', marginBottom: 20 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>

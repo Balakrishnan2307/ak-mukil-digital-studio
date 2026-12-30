@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, MessageCircle, Star, Phone, ShieldCheck, Truck, Palette, Mail, MapPin, Clock, Instagram, Heart } from 'lucide-react';
@@ -28,18 +28,17 @@ export default function HomePage() {
 
   return (
     <>
-      {/* 1. HERO SECTION WITH 3D SCOOTER ANIMATION BELOW TEXT */}
-      <section className="hero-delivery" style={{ padding: '44px 0 36px' }}>
-        <div className="container" style={{ maxWidth: 920, textAlign: 'center', margin: '0 auto' }}>
+      {/* 1. CLEAN STUDIO HERO BANNER */}
+      <section className="hero-delivery" style={{ padding: '48px 0 40px' }}>
+        <div className="container" style={{ maxWidth: 880, textAlign: 'center', margin: '0 auto' }}>
           <span className="hero-store-badge" style={{ margin: '0 auto 14px' }}>{settings.shop_name} · {settings.city}</span>
-          <h1 className="hero-store-title">Order Online, Track on <em>Mobile App</em> &amp; Fast Delivery!</h1>
-          <p className="hero-store-lead" style={{ margin: '0 auto 24px', maxWidth: 680 }}>Custom Printing, Photo Frames, Wedding Albums, Fancy Gifts &amp; Bridal Makeup — live tracking &amp; doorstep delivery across Tamil Nadu.</p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12, marginBottom: 32 }}>
+          <h1 className="hero-store-title">Custom Printing, <em>Photo Frames</em>, Gifts &amp; Bridal Makeup</h1>
+          <p className="hero-store-lead" style={{ margin: '0 auto 24px', maxWidth: 660 }}>Order online with live Shiprocket courier rates, custom proof review, and doorstep delivery across Tamil Nadu.</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
             <a href="#top-products" className="btn btn-primary">Shop Products <ArrowRight size={17} /></a>
             <a href={buildWhatsAppUrl(settings.whatsapp)} target="_blank" rel="noreferrer" className="btn btn-whatsapp"><MessageCircle size={17} /> WhatsApp Order</a>
             <Link to="/track-order" className="btn btn-outline">Track Order</Link>
           </div>
-          <CourierHeroScene />
         </div>
       </section>
 
@@ -107,9 +106,9 @@ export default function HomePage() {
           </Reveal>
           <StaggerContainer className="grid grid-3" stagger={0.07}>
             {[
-              { img: '/images/categories/custom-photo-frames.jpg', caption: 'Custom Wooden & LED Photo Frames crafted with love at Trichy Sirugambur.', likes: '148', tag: 'Photo Frames' },
-              { img: '/images/categories/wedding-makeup.jpg', caption: 'Bridal & Reception Makeup look — booking open for upcoming wedding season!', likes: '215', tag: 'Bridal Makeup' },
-              { img: '/images/categories/printing-services.jpg', caption: 'High-resolution Flex, Banner & Invitation Printing with same-day dispatch.', likes: '132', tag: 'Printing Studio' },
+              { img: '/images/photo-frames.jpg', caption: 'Custom Wooden & LED Photo Frames crafted with love at Trichy Sirugambur.', likes: '148', tag: 'Photo Frames' },
+              { img: '/images/makeup-services.jpg', caption: 'Bridal & Reception Makeup look — booking open for upcoming wedding season!', likes: '215', tag: 'Bridal Makeup' },
+              { img: '/images/printing-services.jpg', caption: 'High-resolution Flex, Banner & Invitation Printing with same-day dispatch.', likes: '132', tag: 'Printing Studio' },
             ].map((post, i) => (
               <StaggerItem key={i}>
                 <a href="https://www.instagram.com/_ak_fashion_digital_studio_?avpt=MW9lODkyejB3Z2xnOQ==" target="_blank" rel="noreferrer" className="card" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -130,6 +129,34 @@ export default function HomePage() {
           </StaggerContainer>
           <div style={{ textAlign: 'center', marginTop: 28 }}>
             <a href="https://www.instagram.com/_ak_fashion_digital_studio_?avpt=MW9lODkyejB3Z2xnOQ==" target="_blank" rel="noreferrer" className="btn btn-primary"><Instagram size={17} /> Follow @_ak_fashion_digital_studio_</a>
+          </div>
+        </div>
+      </section>
+
+      {/* 4B. TRENDING PRODUCTS */}
+      <section className="section section-white">
+        <div className="container">
+          <div className="section-header center">
+            <span className="eyebrow">Popular Picks</span>
+            <h2 className="section-title">Trending Products</h2>
+            <p className="section-subtitle">Most ordered custom frames, printing &amp; studio services.</p>
+          </div>
+          <div className="grid grid-4">
+            {products.filter((p) => p.featured).slice(0, 4).map((p) => (
+              <div key={p.id} className="card" style={{ height: '100%' }}>
+                <Link to={/product/} className="card-media">
+                  <img src={p.image} alt={p.name} loading="lazy" />
+                </Link>
+                <div className="card-body">
+                  <span style={{ fontSize: '0.73rem', color: 'var(--muted)', fontWeight: 600 }}>{p.category_name}</span>
+                  <Link to={/product/}><h3 className="card-title" style={{ fontSize: '1.02rem', marginTop: 2 }}>{p.name}</h3></Link>
+                  <div className="card-footer">
+                    <strong style={{ fontSize: '1.05rem', color: 'var(--brand)' }}>{formatINR(p.price)}</strong>
+                    <Link to={/product/} className="btn btn-primary btn-sm">Order Now</Link>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>

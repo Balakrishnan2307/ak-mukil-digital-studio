@@ -84,7 +84,7 @@ export default function ContactPage() {
                   </>
                 )}
                 <div className="form-field full"><label>Requirement / Message *</label><textarea className="textarea" required value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} /></div>
-                <div className="form-field full"><label>Attach Design / Photo (optional)</label><input className="input" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(e) => setFile(e.target.files?.[0] || null)} /></div>
+
                 <div className="form-field full"><button type="submit" className="btn btn-primary" disabled={loading}>{loading ? 'Sending...' : 'Submit Enquiry'}</button></div>
               </div>
             </form>
