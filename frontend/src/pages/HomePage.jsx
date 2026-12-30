@@ -1,18 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ArrowLeft, MessageCircle, Sparkles, Star, Phone, ShieldCheck, Truck, Palette, Plus, Mail, MapPin, Clock } from 'lucide-react';
+import { ArrowRight, ArrowLeft, MessageCircle, Star, Phone, ShieldCheck, Truck, Palette, Plus, Mail, MapPin, Clock, X, ShoppingBag } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest, buildWhatsAppUrl, formatINR } from '../lib/api';
 import { Reveal, StaggerContainer, StaggerItem, MarqueeStrip, EASE_PREMIUM } from '../components/MotionPrimitives';
 
-const HERO_PALETTES = [
-  { bg: '#f6d5b8', circle: '#eec199', word: 'Frames' },
-  { bg: '#d7ded8', circle: '#c3cec5', word: 'Albums' },
-  { bg: '#cfd9df', circle: '#bccad3', word: 'Printing' },
-  { bg: '#e3d5dc', circle: '#d4bec9', word: 'Bridal' },
-  { bg: '#e6dfd3', circle: '#d7cdbc', word: 'Gifts' },
-];
+const COVERFLOW_WORDS = ['Frames', 'Albums', 'Printing', 'Bridal', 'Gifts', 'Studio'];
 
 export default function HomePage() {
   const { settings, categories, addToCart } = useApp();
@@ -20,131 +14,230 @@ export default function HomePage() {
   const [reviews, setReviews] = useState([]);
   const [activeCat, setActiveCat] = useState('all');
   const [spotIdx, setSpotIdx] = useState(0);
+  const [lookOpen, setLookOpen] = useState(false);
 
   useEffect(() => {
     apiRequest('/api/products').then(setProducts).catch(() => {});
     apiRequest('/api/reviews').then(setReviews).catch(() => {});
   }, []);
 
-  const spotlightList = products.filter((p) => p.featured).slice(0, 5);
+  const spotlightList = products.filter((p) => p.featured).slice(0, 6);
   const currentSpot = spotlightList[spotIdx] || products[0];
 
   useEffect(() => {
-    if (spotlightList.length < 2) return;
-    const t = setInterval(() => setSpotIdx((i) => (i + 1) % spotlightList.length), 4200);
+    if (spotlightList.length < 2 || lookOpen) return;
+    const t = setInterval(() => setSpotIdx((i) => (i + 1) % spotlightList.length), 3800);
     return () => clearInterval(t);
-  }, [spotlightList.length]);
+  }, [spotlightList.length, lookOpen]);
 
-  const palette = HERO_PALETTES[spotIdx % HERO_PALETTES.length];
-  const nextSpot = spotlightList[(spotIdx + 1) % Math.max(1, spotlightList.length)] || currentSpot;
+  const bgWord = COVERFLOW_WORDS[spotIdx % COVERFLOW_WORDS.length];
+  const collectionItems = currentSpot
+    ? products.filter((p) => p.category_slug === currentSpot.category_slug).slice(0, 3)
+    : [];
+  const bundleTotal = collectionItems.reduce((s, p) => s + Number(p.price || 0), 0);
 
   const visibleProducts = (activeCat === 'all' ? products : products.filter((p) => p.category_slug === activeCat)).slice(0, 8);
 
   return (
     <>
-      {/* 1. KINETIC EDITORIAL HERO (INSPIRED BY REFERENCE VIDEO) */}
-      <section className="hero-kinetic" style={{ backgroundColor: palette.bg }}>
-        <div className="hero-kinetic-circle" style={{ backgroundColor: palette.circle }} />
+      {/* 1. 3D DEPTH-OF-FIELD COVERFLOW HERO (INSPIRED BY REFERENCE VIDEO) */}
+      <section className="hero-coverflow">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`${spotIdx}-${bgWord}`}
+            className="hero-coverflow-word"
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.05 }}
+            transition={{ duration: 0.55, ease: EASE_PREMIUM }}
+          >
+            {bgWord}
+          </motion.div>
+        </AnimatePresence>
 
-        {/* Giant kinetic background typography */}
-        <div className="hero-kinetic-word-wrap">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={`${spotIdx}-${palette.word}`}
-              className="hero-kinetic-word"
-              initial={{ x: '26%', opacity: 0 }}
-              animate={{ x: '0%', opacity: 1 }}
-              exit={{ x: '-26%', opacity: 0 }}
-              transition={{ duration: 0.65, ease: EASE_PREMIUM }}
-            >
-              {palette.word}
-            </motion.div>
-          </AnimatePresence>
-        </div>
+        {/* 3D Coverflow Lineup */}
+        <div className="hero-coverflow-stage">
+          {spotlightList.map((item, idx) => {
+            const n = spotlightList.length;
+            let offset = idx - spotIdx;
+            if (offset > n / 2) offset -= n;
+            if (offset < -n / 2) offset += n;
+            const abs = Math.abs(offset);
+            if (abs > 2) return null;
 
-        <div className="container hero-kinetic-inner">
-          <div className="hero-kinetic-left">
-            <span className="hero-store-badge" style={{ background: 'rgba(255,255,255,0.72)', borderColor: 'rgba(6,33,37,0.12)' }}>
-              <Sparkles size={13} /> {settings.shop_name} · {settings.city}
-            </span>
-            <AnimatePresence mode="wait">
-              {currentSpot && (
-                <motion.div
-                  key={currentSpot.id}
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -14 }}
-                  transition={{ duration: 0.42, ease: EASE_PREMIUM }}
-                >
-                  <h1 style={{ fontSize: 'clamp(1.9rem, 3.2vw, 2.7rem)', marginBottom: 10 }}>
-                    {currentSpot.name}
-                  </h1>
-                  <p className="hero-kinetic-desc">
-                    {currentSpot.short_description} — Crafted at our {settings.city} studio with live Shiprocket delivery &amp; Razorpay checkout.
-                  </p>
-                  <div className="hero-kinetic-cta-row">
-                    <button
-                      type="button"
-                      className="hero-kinetic-add"
-                      onClick={() => addToCart(currentSpot, 1)}
-                    >
-                      <span className="hero-kinetic-plus"><Plus size={16} /></span>
-                      <span>Add to Cart</span>
-                    </button>
-                    <Link to={`/product/${currentSpot.slug}`} className="btn btn-primary btn-sm">
-                      Order Now <ArrowRight size={15} />
-                    </Link>
+            const isCenter = offset === 0;
+            const x = offset * 210;
+            const scale = isCenter ? 1.06 : abs === 1 ? 0.82 : 0.66;
+            const opacity = isCenter ? 1 : abs === 1 ? 0.86 : 0.52;
+            const blur = isCenter ? 0 : abs === 1 ? 2 : 4;
+
+            return (
+              <motion.div
+                key={item.id}
+                className="coverflow-card"
+                animate={{
+                  x,
+                  scale,
+                  opacity,
+                  filter: `blur(${blur}px)`,
+                  zIndex: 10 - abs,
+                }}
+                transition={{ type: 'spring', stiffness: 220, damping: 24 }}
+                onClick={() => {
+                  if (isCenter) setLookOpen(true);
+                  else setSpotIdx(idx);
+                }}
+              >
+                <img src={item.image} alt={item.name} />
+                {isCenter && (
+                  <div className="coverflow-card-cap">
+                    <div>
+                      <strong>{item.name}</strong>
+                      <span>{formatINR(item.price)} · Tap to explore</span>
+                    </div>
+                    <Plus size={18} />
                   </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          <div className="hero-kinetic-stage">
-            {currentSpot && (
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentSpot.id}
-                  style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                  initial={{ opacity: 0, x: 40 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -40 }}
-                  transition={{ duration: 0.52, ease: EASE_PREMIUM }}
-                >
-                  <Link to={`/product/${currentSpot.slug}`} className="hero-kinetic-img-main">
-                    <img src={currentSpot.image} alt={currentSpot.name} />
-                  </Link>
-                  {nextSpot && (
-                    <Link to={`/product/${nextSpot.slug}`} className="hero-kinetic-img-sec">
-                      <img src={nextSpot.image} alt={nextSpot.name} />
-                    </Link>
-                  )}
-                  <motion.div
-                    className="hero-kinetic-price"
-                    initial={{ scale: 0.4, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ type: 'spring', stiffness: 280, damping: 18, delay: 0.15 }}
-                  >
-                    {formatINR(currentSpot.price)}
-                  </motion.div>
-                </motion.div>
-              </AnimatePresence>
-            )}
-          </div>
+                )}
+              </motion.div>
+            );
+          })}
         </div>
 
-        {spotlightList.length > 1 && (
-          <div className="hero-kinetic-nav">
-            <button type="button" aria-label="Previous slide" onClick={() => setSpotIdx((i) => (i - 1 + spotlightList.length) % spotlightList.length)}>
-              <ArrowLeft size={16} />
-            </button>
-            <span>{spotIdx + 1} / {spotlightList.length}</span>
-            <button type="button" aria-label="Next slide" onClick={() => setSpotIdx((i) => (i + 1) % spotlightList.length)}>
-              <ArrowRight size={16} />
-            </button>
+        {/* Bottom-left tagline + Bottom-center thumbnail dock */}
+        <div className="container hero-coverflow-bottom">
+          <div>
+            <h1 style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.2rem)', margin: '0 0 4px' }}>
+              Six crafts, one studio.
+            </h1>
+            <p style={{ margin: 0, color: 'var(--muted)', fontSize: '0.9rem' }}>
+              {settings.shop_name} · {settings.city} — Click the center card to shop the collection.
+            </p>
           </div>
-        )}
+
+          {spotlightList.length > 1 && (
+            <div className="hero-thumb-dock">
+              <button
+                type="button"
+                className="hero-dock-arrow"
+                aria-label="Previous"
+                onClick={() => setSpotIdx((i) => (i - 1 + spotlightList.length) % spotlightList.length)}
+              >
+                <ArrowLeft size={16} />
+              </button>
+              {spotlightList.map((item, idx) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-label={item.name}
+                  className={`hero-thumb-btn ${idx === spotIdx ? 'active' : ''}`}
+                  onClick={() => setSpotIdx(idx)}
+                >
+                  <img src={item.image} alt={item.name} />
+                </button>
+              ))}
+              <button
+                type="button"
+                className="hero-dock-arrow"
+                aria-label="Next"
+                onClick={() => setSpotIdx((i) => (i + 1) % spotlightList.length)}
+              >
+                <ArrowRight size={16} />
+              </button>
+            </div>
+          )}
+        </div>
       </section>
+
+      {/* Interactive "In This Collection" Split Modal (from video) */}
+      <AnimatePresence>
+        {lookOpen && currentSpot && (
+          <motion.div
+            className="look-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setLookOpen(false)}
+          >
+            <motion.div
+              className="look-modal"
+              initial={{ scale: 0.92, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.94, opacity: 0, y: 12 }}
+              transition={{ duration: 0.32, ease: EASE_PREMIUM }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="look-left">
+                <img src={currentSpot.image} alt={currentSpot.name} />
+              </div>
+              <div className="look-right">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+                  <div>
+                    <h3 style={{ color: '#fff', margin: 0, fontSize: '1.35rem' }}>In this collection</h3>
+                    <span style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.65)' }}>
+                      {currentSpot.category_name} · {collectionItems.length} item(s)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="look-add-circle"
+                    onClick={() => setLookOpen(false)}
+                    aria-label="Close"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                <div style={{ display: 'grid', gap: 10, flex: 1 }}>
+                  {collectionItems.map((it) => (
+                    <div key={it.id} className="look-item-row">
+                      <img src={it.image} alt={it.name} />
+                      <div>
+                        <Link
+                          to={`/product/${it.slug}`}
+                          style={{ color: '#fff', fontWeight: 600, fontSize: '0.9rem', display: 'block' }}
+                          onClick={() => setLookOpen(false)}
+                        >
+                          {it.name}
+                        </Link>
+                        <span style={{ fontSize: '0.8rem', color: '#f3d9a4', fontWeight: 700 }}>{formatINR(it.price)}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="look-add-circle"
+                        title="Add to Cart"
+                        onClick={() => addToCart(it, 1)}
+                      >
+                        <Plus size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ borderTop: '1px solid rgba(255,255,255,0.14)', paddingTop: 16, marginTop: 18, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn btn-gold"
+                    style={{ flex: 1 }}
+                    onClick={() => {
+                      collectionItems.forEach((it) => addToCart(it, 1));
+                      setLookOpen(false);
+                    }}
+                  >
+                    <ShoppingBag size={16} /> Add Full Set · {formatINR(bundleTotal)}
+                  </button>
+                  <Link
+                    to={`/product/${currentSpot.slug}`}
+                    className="btn btn-outline-light btn-sm"
+                    onClick={() => setLookOpen(false)}
+                  >
+                    Details
+                  </Link>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* 2. SLIM ANIMATED TICKER */}
       <MarqueeStrip
