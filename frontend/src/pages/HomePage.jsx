@@ -28,140 +28,22 @@ export default function HomePage() {
 
   return (
     <>
-      {/* 1. "ON THE RAIL" ACCORDION EXPAND-ON-HOVER HERO */}
-      <section className="hero-rail-section">
-        <div className="container">
-          <div className="hero-rail-header">
-            ON THE RAIL &nbsp;·&nbsp; <span>{settings.shop_name} · {settings.city}</span>
+      {/* 1. HERO SECTION */}
+      <section className="hero-delivery" style={{ padding: '44px 0 36px' }}>
+        <div className="container" style={{ maxWidth: 880, textAlign: 'center', margin: '0 auto' }}>
+          <span className="hero-store-badge" style={{ margin: '0 auto 14px' }}>{settings.shop_name} · {settings.city}</span>
+          <h1 className="hero-store-title">Custom Printing, <em>Photo Frames</em>, Gifts &amp; Bridal Makeup</h1>
+          <p className="hero-store-lead" style={{ margin: '0 auto 24px', maxWidth: 660 }}>Order online with live Shiprocket courier rates, fast lorry dispatch, and doorstep delivery across Tamil Nadu.</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
+            <a href="#top-products" className="btn btn-primary">Shop Products <ArrowRight size={17} /></a>
+            <a href={buildWhatsAppUrl(settings.whatsapp)} target="_blank" rel="noreferrer" className="btn btn-whatsapp"><MessageCircle size={17} /> WhatsApp Order</a>
+            <Link to="/track-order" className="btn btn-outline">Track Order</Link>
           </div>
-
-          <div className="hero-rail-wrap">
-            <div className="hero-rail-bar" aria-hidden="true" />
-            <div className="hero-rail-items">
-              {railList.map((item, idx) => {
-                const isActive = idx === railIdx;
-                return (
-                  <div
-                    key={item.id}
-                    className={`rail-hanger-item ${isActive ? 'is-active' : ''}`}
-                    onMouseEnter={() => setRailIdx(idx)}
-                    onClick={() => {
-                      if (isActive) {
-                        setInspectItem(item);
-                        setInspectView('preview');
-                      } else {
-                        setRailIdx(idx);
-                      }
-                    }}
-                  >
-                    <div className="rail-hook" aria-hidden="true" />
-                    <div className="rail-card">
-                      <img src={item.image} alt={item.name} />
-                      <span className="rail-price-tag">{formatINR(item.price)}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {activeRail && (
-            <div className="hero-rail-caption">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeRail.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.22 }}
-                >
-                  <h1>{activeRail.name}</h1>
-                  <div className="hero-rail-hint">
-                    Hover to scan · Click to inspect · <strong>{formatINR(activeRail.price)}</strong>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-              <Link to="/shop" className="btn btn-outline btn-sm">
-                Explore {settings.shop_name} <ArrowRight size={15} />
-              </Link>
-            </div>
-          )}
         </div>
       </section>
 
-      {/* Quick-Inspect Modal (from video) */}
-      <AnimatePresence>
-        {inspectItem && (
-          <motion.div
-            className="inspect-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            onClick={() => setInspectItem(null)}
-          >
-            <button type="button" className="inspect-close" onClick={() => setInspectItem(null)}>
-              Close <X size={16} />
-            </button>
-
-            <motion.div
-              style={{ textAlign: 'center', maxWidth: 460, width: '100%' }}
-              initial={{ scale: 0.92, y: 18 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.94, y: 10 }}
-              transition={{ duration: 0.28, ease: EASE_PREMIUM }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="inspect-img-box" style={{ margin: '0 auto 18px' }}>
-                <img src={inspectItem.image} alt={inspectItem.name} />
-              </div>
-              <span style={{ fontSize: '0.76rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--accent-deep)' }}>
-                {inspectItem.category_name}
-              </span>
-              <h2 style={{ fontSize: '1.65rem', margin: '4px 0 6px' }}>{inspectItem.name}</h2>
-
-              <div className="inspect-tabs">
-                <button type="button" className={`inspect-tab ${inspectView === 'preview' ? 'active' : ''}`} onClick={() => setInspectView('preview')}>
-                  Preview
-                </button>
-                <button type="button" className={`inspect-tab ${inspectView === 'details' ? 'active' : ''}`} onClick={() => setInspectView('details')}>
-                  Details
-                </button>
-              </div>
-
-              {inspectView === 'details' && (
-                <p style={{ fontSize: '0.9rem', color: 'var(--muted)', marginBottom: 16 }}>
-                  {inspectItem.description || inspectItem.short_description}
-                </p>
-              )}
-
-              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-                <strong style={{ fontSize: '1.25rem', color: 'var(--brand-deep)' }}>{formatINR(inspectItem.price)}</strong>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => {
-                    addToCart(inspectItem, 1);
-                    setInspectItem(null);
-                  }}
-                >
-                  <ShoppingBag size={15} /> Add to Cart
-                </button>
-                <Link to={`/product/${inspectItem.slug}`} className="btn btn-outline btn-sm" onClick={() => setInspectItem(null)}>
-                  View in the shop →
-                </Link>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* 2. ANIMATED COURIER & DELIVERY LORRY STRIP */}
-      <section className="section" style={{ padding: '28px 0', background: 'linear-gradient(135deg, #f8faf8 0%, #eff5f0 100%)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
-        <div className="container">
-          <CourierHeroScene />
-        </div>
-      </section>
+      {/* 2. SLIM ROLLING COURIER & DELIVERY LORRY STRIP */}
+      <CourierHeroScene />
 
       {/* 3. PRODUCTS RIGHT AT THE TOP WITH FILTER TABS */}
       <section id="top-products" className="section section-white" style={{ paddingTop: 56 }}>
@@ -284,7 +166,7 @@ export default function HomePage() {
                     <div style={{ display: 'flex', gap: 3, marginBottom: 12 }}>
                       {Array.from({ length: r.rating || 5 }).map((_, i) => <Star key={i} size={16} fill="#c9963b" stroke="#c9963b" />)}
                     </div>
-                    <p style={{ fontStyle: 'italic', flex: 1 }}>“{r.quote}”</p>
+                    <p style={{ fontStyle: 'italic', flex: 1 }}>â€œ{r.quote}â€</p>
                     <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
                       <strong style={{ display: 'block', color: 'var(--brand-deep)' }}>{r.customer_name}</strong>
                       <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>{r.label}</span>
