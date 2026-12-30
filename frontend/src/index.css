@@ -1854,3 +1854,108 @@ table.data-table th { background: #f8f5ef; color: var(--brand-deep); font-weight
   0% { transform: translateX(0); }
   100% { transform: translateX(-100%); }
 }
+
+/* Slim Story Animation Strip: Order -> Pickup -> Lorry Shipped -> Delivered */
+.courier-story-strip {
+  height: 58px;
+  background: #072722;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  gap: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.courier-story-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #e6d59a;
+  white-space: nowrap;
+  z-index: 3;
+}
+.courier-story-home.is-delivered {
+  color: #86efac;
+}
+.courier-story-road-wrap {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.courier-story-road {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.28) 0 16px, transparent 16px 30px);
+}
+.courier-story-parcel {
+  position: absolute;
+  left: 6px;
+  bottom: 11px;
+  font-size: 16px;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.courier-story-parcel.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+.courier-story-vehicle {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  transition: left 1.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+  z-index: 2;
+}
+.courier-story-vehicle.stage-0 {
+  left: 4%;
+  opacity: 0.45;
+}
+.courier-story-vehicle.stage-1 {
+  left: 16%;
+  opacity: 1;
+}
+.courier-story-vehicle.stage-2 {
+  left: 52%;
+  opacity: 1;
+}
+.courier-story-vehicle.stage-3 {
+  left: calc(100% - 104px);
+  opacity: 1;
+}
+.courier-story-pill {
+  position: relative;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(7, 39, 34, 0.88);
+  border: 1px solid #f59e0b;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+  backdrop-filter: blur(4px);
+}
+.courier-story-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
