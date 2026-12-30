@@ -38,7 +38,7 @@ export default function Footer() {
             <h4>Customer Links</h4>
             <Link to="/about" className="footer-link">About Us</Link>
             <Link to="/shop" className="footer-link">All Products &amp; Services</Link>
-            <Link to="/account" className="footer-link">My Account</Link>
+
             <Link to="/track-order" className="footer-link">Track Order</Link>
             <Link to="/policies" className="footer-link">Policies</Link>
           </div>

@@ -156,14 +156,9 @@ export default function Navbar() {
                 </div>
 
                 <div>
-                  <div className="menu-label">My Account &amp; Help</div>
+                  <div className="menu-label">Help &amp; Tracking</div>
                   <div className="menu-list">
-                    <Link to="/account" className="menu-item" onClick={() => setMenuOpen(false)}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <User size={18} /><div>{user ? `My Account (${user.name})` : 'My Account'}<small>Login, profile &amp; order history</small></div>
-                      </div>
-                      <ChevronRight size={16} />
-                    </Link>
+                    
                     <Link to="/track-order" className="menu-item" onClick={() => setMenuOpen(false)}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                         <PackageSearch size={18} /><div>Track Order<small>Live status &amp; printing stages</small></div>

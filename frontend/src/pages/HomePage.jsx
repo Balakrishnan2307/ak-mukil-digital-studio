@@ -142,7 +142,7 @@ export default function HomePage() {
             <p className="section-subtitle">Most ordered custom frames, printing &amp; studio services.</p>
           </div>
           <div className="grid grid-4">
-            {products.filter((p) => p.featured).slice(0, 4).map((p) => (
+            {['printing-services', 'flex-banner', 'wedding-makeup', 'fancy-store'].map((slug) => products.find((p) => p.category_slug === slug)).filter(Boolean).map((p) => (
               <div key={p.id} className="card" style={{ height: '100%' }}>
                 <Link to={/product/} className="card-media">
                   <img src={p.image} alt={p.name} loading="lazy" />
