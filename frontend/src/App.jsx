@@ -22,10 +22,10 @@ import AdminPage from './pages/AdminPage';
 class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, errorMessage: '' };
   }
-  static getDerivedStateFromError() {
-    return { hasError: true };
+  static getDerivedStateFromError(error) {
+    return { hasError: true, errorMessage: error?.message || String(error) };
   }
   render() {
     if (this.state.hasError) {
@@ -33,7 +33,12 @@ class ErrorBoundary extends Component {
         <div style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
           <div>
             <h2 style={{ marginBottom: 8 }}>Something went wrong</h2>
-            <p style={{ color: '#64748b', marginBottom: 16 }}>Please refresh the page to continue.</p>
+            <p style={{ color: '#64748b', marginBottom: 12 }}>Please refresh the page to continue.</p>
+            {this.state.errorMessage && (
+              <pre style={{ background: '#fee2e2', color: '#991b1b', padding: '8px 12px', borderRadius: 8, fontSize: '0.78rem', maxWidth: 520, margin: '0 auto 16px', overflowX: 'auto' }}>
+                {this.state.errorMessage}
+              </pre>
+            )}
             <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
               Reload Page
             </button>
