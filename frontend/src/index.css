@@ -2485,3 +2485,171 @@ table.data-table th { background: #f8f5ef; color: var(--brand-deep); font-weight
     justify-content: space-between;
   }
 }
+
+/* Scooter Delivery & Mobile App Order Hero (inspired by reference video) */
+.scooter-hero-visual {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 16px;
+  align-items: center;
+}
+.scooter-scene-card {
+  position: relative;
+  height: 250px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #fff7ed 0%, #ecfdf5 100%);
+  border: 1px solid rgba(15, 118, 110, 0.16);
+  overflow: hidden;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.08);
+}
+.scooter-gps-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  background: #ffffff;
+  color: #dc2626;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.15);
+  animation: deliveredPulse 1s ease-in-out infinite alternate;
+}
+.scooter-road-bg {
+  position: relative;
+  height: 92px;
+  background: #1e293b;
+  border-radius: 14px;
+  overflow: hidden;
+  padding: 10px 14px;
+}
+.scooter-shop-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fde68a;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.scooter-road-dashes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.4) 0 18px, transparent 18px 34px);
+}
+.scooter-rider-mover {
+  position: absolute;
+  bottom: 20px;
+  left: 8%;
+  transition: left 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+.scooter-rider-mover.step-0 { left: 8%; }
+.scooter-rider-mover.step-1 { left: 38%; }
+.scooter-rider-mover.step-2 { left: 66%; }
+.scooter-rider-mover.step-3 { left: 78%; }
+
+.scooter-bike-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ef4444;
+  color: #ffffff;
+  padding: 6px 12px;
+  border-radius: 999px;
+  box-shadow: 0 6px 14px rgba(239, 68, 68, 0.35);
+}
+.scooter-box {
+  font-size: 16px;
+}
+
+.phone-mockup-card {
+  background: #ffffff;
+  border: 2px solid #0f172a;
+  border-radius: 22px;
+  padding: 14px;
+  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.phone-notch {
+  width: 48px;
+  height: 5px;
+  background: #cbd5e1;
+  border-radius: 999px;
+  margin: 0 auto 2px;
+}
+.phone-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #0f766e;
+}
+.phone-nav-icon {
+  margin-left: auto;
+  color: #ef4444;
+}
+.phone-popup-banner {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.phone-popup-banner strong {
+  font-size: 0.84rem;
+  color: #064e3b;
+}
+.phone-popup-banner span {
+  font-size: 0.7rem;
+  color: #047857;
+}
+.phone-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 76px;
+}
+.phone-check-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #334155;
+}
+.phone-action-btn {
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 10px;
+  background: #0f766e;
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.phone-action-btn.is-done {
+  background: #16a34a;
+}
+@media (max-width: 900px) {
+  .scooter-hero-visual {
+    grid-template-columns: 1fr;
+  }
+}
