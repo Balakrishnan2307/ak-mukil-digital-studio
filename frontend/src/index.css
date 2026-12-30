@@ -2012,3 +2012,133 @@ table.data-table th { background: #f8f5ef; color: var(--brand-deep); font-weight
   0% { opacity: 0.9; transform: translateX(0); }
   100% { opacity: 0; transform: translateX(-10px); }
 }
+
+/* Split-Horizon Delivery Lorry Showcase (inspired by reference video) */
+.freight-split-section {
+  width: 100%;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.freight-sky {
+  position: relative;
+  height: 112px;
+  background: #ffffff;
+  overflow: hidden;
+}
+.freight-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(3rem, 9vw, 6.2rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: rgba(15, 23, 42, 0.05);
+  user-select: none;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.freight-vehicle-track {
+  position: absolute;
+  bottom: -2px;
+  left: 4%;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  transition: left 1.7s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+.freight-vehicle-track.stage-0 { left: 4%; }
+.freight-vehicle-track.stage-1 { left: 26%; }
+.freight-vehicle-track.stage-2 { left: 54%; }
+.freight-vehicle-track.stage-3 { left: calc(100% - 175px); }
+
+.freight-road {
+  background: #0d1110;
+  color: #f8fafc;
+  padding: 28px 0 32px;
+}
+.freight-road-inner {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 28px;
+  align-items: center;
+}
+.freight-headline h2 {
+  font-size: 1.55rem;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  margin: 0;
+}
+.freight-headline h2 span {
+  color: #64748b;
+}
+.freight-milestones {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.freight-milestone {
+  text-align: left;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 14px;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.freight-milestone:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #e2e8f0;
+}
+.freight-milestone.is-active {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: #10b981;
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+.freight-milestone-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e6d59a;
+  margin-bottom: 10px;
+}
+.freight-milestone.is-active .freight-milestone-icon {
+  background: #10b981;
+  color: #ffffff;
+}
+.freight-milestone h3 {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  margin: 0 0 4px;
+  color: inherit;
+}
+.freight-milestone p {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  margin: 0;
+  opacity: 0.85;
+}
+@media (max-width: 960px) {
+  .freight-road-inner {
+    grid-template-columns: 1fr;
+  }
+  .freight-milestones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .freight-milestones {
+    grid-template-columns: 1fr;
+  }
+}
