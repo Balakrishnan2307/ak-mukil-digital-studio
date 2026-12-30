@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Component, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { AppProvider } from './context/AppContext';
@@ -19,12 +19,39 @@ import TrackOrderPage from './pages/TrackOrderPage';
 import PoliciesPage from './pages/PoliciesPage';
 import AdminPage from './pages/AdminPage';
 
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
+          <div>
+            <h2 style={{ marginBottom: 8 }}>Something went wrong</h2>
+            <p style={{ color: '#64748b', marginBottom: 16 }}>Please refresh the page to continue.</p>
+            <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+              Reload Page
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function AnimatedRoutes() {
   const location = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
 
   return (
-    <AnimatePresence mode="wait">
+    <ErrorBoundary>
+      <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<PageTransition><HomePage /></PageTransition>} />
         <Route path="/shop" element={<PageTransition><ShopPage /></PageTransition>} />
@@ -38,7 +65,8 @@ function AnimatedRoutes() {
         <Route path="/admin" element={<PageTransition><AdminPage /></PageTransition>} />
         <Route path="*" element={<PageTransition><HomePage /></PageTransition>} />
       </Routes>
-    </AnimatePresence>
+      </AnimatePresence>
+    </ErrorBoundary>
   );
 }
 
