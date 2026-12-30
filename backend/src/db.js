@@ -132,6 +132,50 @@ async function seedDatabase() {
     ]);
   }
 
+  // Ensure every category has at least 6 products/designs
+  const EXTRA_BY_CAT = {
+    'flex-banner': [
+      { sku: 'FLX-STD-01', name: 'Shop Frontage Flex Board (8×4 ft)', slug: 'shop-frontage-flex-8x4', item_type: 'custom_print', short_description: 'Weatherproof outdoor shop board flex with UV ink.', price: 1299, compare_price: 1599, stock_qty: 40, stock_status: 'Made to Order', options: ['Star Flex', 'Normal Flex', 'Backlit'], image: '/images/flex-banner.jpg', featured: false },
+      { sku: 'FLX-ROL-02', name: 'Roll-Up Standee Banner (6×3 ft)', slug: 'roll-up-standee-6x3', item_type: 'custom_print', short_description: 'Portable aluminium roll-up standee for events & expos.', price: 1499, compare_price: 1850, stock_qty: 25, stock_status: 'In Stock', options: ['With Carry Bag', 'Print Only'], image: '/images/flex-banner.jpg', featured: false },
+      { sku: 'FLX-WED-03', name: 'Wedding Welcome Arch Banner', slug: 'wedding-welcome-arch-banner', item_type: 'custom_print', short_description: 'Grand reception welcome flex with floral couple design.', price: 999, compare_price: 1250, stock_qty: 30, stock_status: 'Made to Order', options: ['6×4 ft', '8×6 ft'], image: '/images/flex-banner.jpg', featured: true },
+      { sku: 'FLX-BDY-04', name: 'Birthday Backdrop Flex (6×4 ft)', slug: 'birthday-backdrop-flex-6x4', item_type: 'custom_print', short_description: 'Custom kids & family birthday theme backdrop banner.', price: 699, compare_price: 899, stock_qty: 50, stock_status: 'Made to Order', options: ['Matte Finish', 'Gloss Finish'], image: '/images/flex-banner.jpg', featured: false },
+    ],
+    'wedding-makeup': [
+      { sku: 'MKP-REC-03', name: 'Reception Glam Makeup Package', slug: 'reception-glam-makeup', item_type: 'service', short_description: 'Evening shimmer eye look, hairdo & saree draping.', price: 7999, compare_price: 9500, stock_qty: 12, stock_status: 'Available', options: ['Studio', 'On-Location'], image: '/images/makeup-services.jpg', featured: false },
+      { sku: 'MKP-ENG-04', name: 'Engagement & Haldi Makeup', slug: 'engagement-haldi-makeup', item_type: 'service', short_description: 'Fresh dewy base with floral hair styling.', price: 5499, compare_price: 6999, stock_qty: 15, stock_status: 'Available', options: ['HD Finish', 'Natural Matte'], image: '/images/makeup-services.jpg', featured: false },
+      { sku: 'MKP-MAT-05', name: 'Maternity & Baby Shower Makeup', slug: 'maternity-baby-shower-makeup', item_type: 'service', short_description: 'Soft camera-ready glow for maternity photoshoots.', price: 3999, compare_price: 4999, stock_qty: 15, stock_status: 'Available', options: ['Studio', 'Home Visit'], image: '/images/makeup-services.jpg', featured: false },
+      { sku: 'MKP-GRD-06', name: 'Groom & Bridesmaid Styling', slug: 'groom-bridesmaid-styling', item_type: 'service', short_description: 'Neat grooming, hair styling & touch-up kit.', price: 2999, compare_price: 3800, stock_qty: 20, stock_status: 'Available', options: ['Single', 'Group of 3'], image: '/images/makeup-services.jpg', featured: false },
+    ],
+    'album-designing': [
+      { sku: 'ALB-ENG-03', name: 'Engagement & Pre-Wedding Album (25 Sheets)', slug: 'engagement-prewedding-album-25', item_type: 'album', short_description: '12×15 lay-flat album with acrylic cover.', price: 4499, compare_price: 5499, stock_qty: 15, stock_status: 'Made to Order', options: ['20 Sheets', '25 Sheets'], image: '/images/album-designing.jpg', featured: false },
+      { sku: 'ALB-BAB-04', name: 'Baby Milestone & Naming Album (20 Sheets)', slug: 'baby-milestone-album-20', item_type: 'album', short_description: 'Cute pastel layouts for newborn & 1st birthday.', price: 2499, compare_price: 3100, stock_qty: 20, stock_status: 'Made to Order', options: ['15 Sheets', '20 Sheets'], image: '/images/album-designing.jpg', featured: false },
+      { sku: 'ALB-MIN-05', name: 'Mini Pocket Brag Book (15 Sheets)', slug: 'mini-pocket-brag-book', item_type: 'album', short_description: 'Compact 6×8 gift album for parents & relatives.', price: 1199, compare_price: 1500, stock_qty: 30, stock_status: 'Made to Order', options: ['Matte', 'Glossy'], image: '/images/album-designing.jpg', featured: false },
+      { sku: 'ALB-COR-06', name: 'Corporate Event & School Yearbook', slug: 'corporate-event-yearbook', item_type: 'album', short_description: 'Hardcover coffee-table book for events & alumni.', price: 3499, compare_price: 4200, stock_qty: 25, stock_status: 'Made to Order', options: ['25 Sheets', '40 Sheets'], image: '/images/album-designing.jpg', featured: false },
+    ],
+    'fancy-store': [
+      { sku: 'FNC-PIL-02', name: 'Custom LED Fur Cushion Pillow', slug: 'custom-led-fur-pillow', item_type: 'product', short_description: 'Soft heart/square photo cushion with warm LED glow.', price: 499, compare_price: 650, stock_qty: 25, stock_status: 'In Stock', options: ['Square 16×16', 'Heart Shape'], image: '/images/gift-hamper.jpg', featured: true },
+      { sku: 'FNC-KEY-03', name: 'Personalized Acrylic & Wood Keychain', slug: 'personalized-photo-keychain', item_type: 'product', short_description: 'Double-sided photo & name engraved keychain.', price: 149, compare_price: 199, stock_qty: 80, stock_status: 'In Stock', options: ['Acrylic', 'Wooden'], image: '/images/fancy-store.jpg', featured: false },
+      { sku: 'FNC-BOT-04', name: 'Custom Name Vacuum Water Bottle', slug: 'custom-name-water-bottle', item_type: 'product', short_description: '500ml stainless steel insulated bottle with print.', price: 449, compare_price: 599, stock_qty: 30, stock_status: 'In Stock', options: ['Black', 'White', 'Rose Gold'], image: '/images/coffee-mug.jpg', featured: false },
+      { sku: 'FNC-HMP-05', name: 'Anniversary & Birthday Gift Hamper', slug: 'anniversary-birthday-gift-hamper', item_type: 'product', short_description: 'Curated box with mug, mini frame & greeting card.', price: 899, compare_price: 1199, stock_qty: 18, stock_status: 'In Stock', options: ['Standard Box', 'Luxury Box'], image: '/images/gift-hamper.jpg', featured: true },
+      { sku: 'FNC-CRY-06', name: '3D Crystal LED Rotating Cube', slug: '3d-crystal-led-cube', item_type: 'product', short_description: 'Laser-etched photo crystal on rotating LED base.', price: 799, compare_price: 999, stock_qty: 15, stock_status: 'In Stock', options: ['Small', 'Medium'], image: '/images/fancy-store.jpg', featured: false },
+    ],
+  };
+
+  for (const [slug, items] of Object.entries(EXTRA_BY_CAT)) {
+    const catId = catMap[slug];
+    if (!catId) continue;
+    const existingCount = await Product.countDocuments({ category: catId });
+    if (existingCount < 6) {
+      const needed = items.slice(0, 6 - existingCount);
+      for (const item of needed) {
+        const exists = await Product.findOne({ slug: item.slug });
+        if (!exists) {
+          await Product.create({ ...item, category: catId });
+        }
+      }
+    }
+  }
+
   // Sample orders & enquiries are intentionally NOT auto-seeded so reports stay clean.
 }
 
