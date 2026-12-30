@@ -28,52 +28,16 @@ export default function HomePage() {
 
   return (
     <>
-      {/* 1. 3-COLUMN EDITORIAL PRODUCT SHOWCASE HERO */}
-      <section className="editorial-hero" style={{ background: activeHero.bg }}>
-        <div className="container editorial-hero-grid">
-          <div>
-            <span className="editorial-eyebrow">{settings.shop_name} · {settings.city}</span>
-            <h1 className="editorial-title">{showDetails ? 'Considered. In every detail.' : 'Crafted, without compromise.'}</h1>
-            <p className="editorial-desc">Custom photo frames, luxury wedding albums, flex printing &amp; bridal makeup — made to order in Trichy Sirugambur.</p>
-            <button type="button" className="editorial-pill-btn" onClick={() => setShowDetails((d) => !d)}>
-              {showDetails ? 'Back to overview' : 'Explore the details'} <ArrowRight size={15} />
-            </button>
-          </div>
-          <div className="editorial-center">
-            <div className="editorial-img-wrap">
-              <img src={activeHero.img} alt={activeHero.prod} />
-              {showDetails && (
-                <>
-                  <div className="editorial-callout top"><strong>01 / {activeHero.c1}</strong>Premium studio grade finish.</div>
-                  <div className="editorial-callout bottom"><strong>02 / {activeHero.c2}</strong>Delivered across Tamil Nadu.</div>
-                </>
-              )}
-            </div>
-          </div>
-          <div className="editorial-right">
-            <div>
-              <h2 className="editorial-prod-name">{activeHero.prod}</h2>
-              <div className="editorial-prod-price">{formatINR(activeHero.price)}</div>
-            </div>
-            <div>
-              <div className="editorial-label">Finish · {activeHero.name}</div>
-              <div className="editorial-swatches">
-                {HERO_THEMES.map((t, idx) => (
-                  <button key={t.name} type="button" aria-label={t.name} onClick={() => setHeroThemeIdx(idx)} className={`editorial-swatch ${idx === heroThemeIdx ? 'is-active' : ''}`} style={{ background: t.swatch }} />
-                ))}
-              </div>
-            </div>
-            <div>
-              <div className="editorial-label">Select Size</div>
-              <div className="editorial-sizes">
-                {['8×12', '12×18', '16×24'].map((sz) => (
-                  <button key={sz} type="button" onClick={() => setHeroSize(sz)} className={`editorial-size-btn ${heroSize === sz ? 'is-active' : ''}`}>{sz}</button>
-                ))}
-              </div>
-            </div>
-            <Link to={`/product/${activeHero.slug}`} className="editorial-pill-btn" style={{ justifyContent: 'center' }}>
-              Order Now <ArrowRight size={15} />
-            </Link>
+      {/* 1. CLEAN STUDIO HERO BANNER */}
+      <section className="hero-delivery" style={{ padding: '48px 0 40px' }}>
+        <div className="container" style={{ maxWidth: 880, textAlign: 'center', margin: '0 auto' }}>
+          <span className="hero-store-badge" style={{ margin: '0 auto 14px' }}>{settings.shop_name} · {settings.city}</span>
+          <h1 className="hero-store-title">Custom Printing, <em>Photo Frames</em>, Gifts &amp; Bridal Makeup</h1>
+          <p className="hero-store-lead" style={{ margin: '0 auto 24px', maxWidth: 660 }}>Order online with live Shiprocket courier rates, custom proof review, and doorstep delivery across Tamil Nadu.</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
+            <a href="#top-products" className="btn btn-primary">Shop Products <ArrowRight size={17} /></a>
+            <a href={buildWhatsAppUrl(settings.whatsapp)} target="_blank" rel="noreferrer" className="btn btn-whatsapp"><MessageCircle size={17} /> WhatsApp Order</a>
+            <Link to="/track-order" className="btn btn-outline">Track Order</Link>
           </div>
         </div>
       </section>
