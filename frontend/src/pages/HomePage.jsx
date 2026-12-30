@@ -28,18 +28,16 @@ export default function HomePage() {
 
   return (
     <>
-      {/* 1. SCOOTER & MOBILE APP DELIVERY HERO */}
-      <section className="hero-delivery" style={{ padding: '44px 0 40px' }}>
-        <div className="container hero-delivery-grid">
-          <div>
-            <span className="hero-store-badge">{settings.shop_name} · {settings.city}</span>
-            <h1 className="hero-store-title">Order Online, Track on <em>Mobile App</em> &amp; Fast Delivery!</h1>
-            <p className="hero-store-lead">Custom Printing, Photo Frames, Wedding Albums, Fancy Gifts &amp; Bridal Makeup — live tracking &amp; doorstep delivery across Tamil Nadu.</p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-              <a href="#top-products" className="btn btn-primary">Shop Products <ArrowRight size={17} /></a>
-              <a href={buildWhatsAppUrl(settings.whatsapp)} target="_blank" rel="noreferrer" className="btn btn-whatsapp"><MessageCircle size={17} /> WhatsApp Order</a>
-              <Link to="/track-order" className="btn btn-outline">Track Order</Link>
-            </div>
+      {/* 1. HERO SECTION WITH 3D SCOOTER ANIMATION BELOW TEXT */}
+      <section className="hero-delivery" style={{ padding: '44px 0 36px' }}>
+        <div className="container" style={{ maxWidth: 920, textAlign: 'center', margin: '0 auto' }}>
+          <span className="hero-store-badge" style={{ margin: '0 auto 14px' }}>{settings.shop_name} · {settings.city}</span>
+          <h1 className="hero-store-title">Order Online, Track on <em>Mobile App</em> &amp; Fast Delivery!</h1>
+          <p className="hero-store-lead" style={{ margin: '0 auto 24px', maxWidth: 680 }}>Custom Printing, Photo Frames, Wedding Albums, Fancy Gifts &amp; Bridal Makeup — live tracking &amp; doorstep delivery across Tamil Nadu.</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12, marginBottom: 32 }}>
+            <a href="#top-products" className="btn btn-primary">Shop Products <ArrowRight size={17} /></a>
+            <a href={buildWhatsAppUrl(settings.whatsapp)} target="_blank" rel="noreferrer" className="btn btn-whatsapp"><MessageCircle size={17} /> WhatsApp Order</a>
+            <Link to="/track-order" className="btn btn-outline">Track Order</Link>
           </div>
           <CourierHeroScene />
         </div>

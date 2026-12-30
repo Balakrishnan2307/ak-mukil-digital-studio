@@ -2910,3 +2910,36 @@ table.data-table th { background: #f8f5ef; color: var(--brand-deep); font-weight
     transform: translateY(0);
   }
 }
+
+/* 3D Perspective Upgrade for City Skyline Scooter Scene */
+.city-scooter-scene {
+  perspective: 900px;
+  height: 230px;
+  background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+  box-shadow: 0 22px 45px rgba(15, 23, 42, 0.12), inset 0 1px 0 #ffffff;
+}
+.city-dotted-road {
+  height: 8px;
+  bottom: 22px;
+  border-radius: 999px;
+  background: #334155;
+  transform: rotateX(45deg);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.25);
+}
+.city-dotted-road::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 3px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, #f8fafc 0 10px, transparent 10px 20px);
+}
+.city-pin-left,
+.city-pin-right {
+  filter: drop-shadow(0 8px 10px rgba(15, 23, 42, 0.3));
+  transform: translateY(-4px);
+}
+.city-scooter-runner {
+  filter: drop-shadow(0 12px 10px rgba(15, 23, 42, 0.28));
+}
