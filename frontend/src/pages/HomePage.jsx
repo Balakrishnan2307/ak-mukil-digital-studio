@@ -103,7 +103,7 @@ export default function HomePage() {
           <Reveal className="section-header center">
             <span className="eyebrow"><Instagram size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} /> Instagram</span>
             <h2 className="section-title">Latest from Our Instagram</h2>
-            <p className="section-subtitle">Follow <strong>@akmukildigitalstudio</strong> for our latest printing works, custom frames, bridal makeovers &amp; studio reels.</p>
+            <p className="section-subtitle">Follow <strong>@_ak_fashion_digital_studio_</strong> for our latest printing works, custom frames, bridal makeovers &amp; studio reels.</p>
           </Reveal>
           <StaggerContainer className="grid grid-3" stagger={0.07}>
             {[
@@ -112,7 +112,7 @@ export default function HomePage() {
               { img: '/images/categories/printing-services.jpg', caption: 'High-resolution Flex, Banner & Invitation Printing with same-day dispatch.', likes: '132', tag: 'Printing Studio' },
             ].map((post, i) => (
               <StaggerItem key={i}>
-                <a href="https://www.instagram.com/akmukildigitalstudio/" target="_blank" rel="noreferrer" className="card" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                <a href="https://www.instagram.com/_ak_fashion_digital_studio_?avpt=MW9lODkyejB3Z2xnOQ==" target="_blank" rel="noreferrer" className="card" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
                   <div className="card-media">
                     <img src={post.img} alt={post.tag} loading="lazy" />
                     <span className="badge badge-teal" style={{ position: 'absolute', top: 10, left: 10 }}><Instagram size={12} style={{ marginRight: 4 }} /> {post.tag}</span>
@@ -129,7 +129,7 @@ export default function HomePage() {
             ))}
           </StaggerContainer>
           <div style={{ textAlign: 'center', marginTop: 28 }}>
-            <a href="https://www.instagram.com/akmukildigitalstudio/" target="_blank" rel="noreferrer" className="btn btn-primary"><Instagram size={17} /> Follow @akmukildigitalstudio</a>
+            <a href="https://www.instagram.com/_ak_fashion_digital_studio_?avpt=MW9lODkyejB3Z2xnOQ==" target="_blank" rel="noreferrer" className="btn btn-primary"><Instagram size={17} /> Follow @_ak_fashion_digital_studio_</a>
           </div>
         </div>
       </section>
