@@ -153,6 +153,7 @@ router.get('/orders', async (_req, res) => {
 router.patch('/orders/:id', async (req, res) => {
   const o = await Order.findById(req.params.id);
   if (!o) return res.status(404).json({ error: 'Order not found.' });
+  const prevStatus = o.order_status;
   const b = req.body;
   let srSync = null;
 
@@ -163,10 +164,29 @@ router.patch('/orders/:id', async (req, res) => {
   if (b.address !== undefined) o.address = String(b.address);
   if (b.customer_name !== undefined) o.customer_name = String(b.customer_name);
   if (b.phone !== undefined) o.phone = String(b.phone);
-  await o.save();
 
-  // Push any Admin order change directly to Shiprocket if linked
-  if (o.shiprocket_order_id) {
+  // Shiprocket permanently locks CANCELLED orders — if Admin reopens a Cancelled
+  // Delivery order back to Processing/On hold, automatically create a FRESH Shiprocket order!
+  if (
+    prevStatus === 'Cancelled' &&
+    b.order_status &&
+    ['Processing', 'On hold'].includes(b.order_status) &&
+    o.delivery_type === 'Delivery' &&
+    String(o.address || '').trim()
+  ) {
+    try {
+      const reCode = `${o.order_code}-R${Date.now().toString().slice(-3)}`;
+      const srNew = await shiprocket.createShipment(o, o.items || [], { orderCodeOverride: reCode });
+      o.shiprocket_order_id = srNew.shiprocket_order_id;
+      o.shiprocket_shipment_id = srNew.shiprocket_shipment_id;
+      o.awb_code = srNew.awb_code;
+      o.courier_name = srNew.courier_name;
+      o.tracking_url = srNew.tracking_url;
+      srSync = { recreated: true, ...srNew };
+    } catch (err) {
+      srSync = { recreated: false, error: err.message };
+    }
+  } else if (o.shiprocket_order_id) {
     if (b.order_status === 'Cancelled') {
       srSync = await shiprocket.cancelShipment(o.shiprocket_order_id);
     } else if (
@@ -180,7 +200,8 @@ router.patch('/orders/:id', async (req, res) => {
     }
   }
 
-  await logAudit(req.user, 'UPDATE', 'order', `${o.order_code} -> ${o.order_status} / ${o.payment_status}`);
+  await o.save();
+  await logAudit(req.user, 'UPDATE', 'order', `${o.order_code} -> ${o.order_status} / ${o.payment_status}${srSync?.recreated ? ' (recreated in Shiprocket)' : ''}`);
   res.json({ ...o.toObject(), id: String(o._id), shiprocket: srSync });
 });
 

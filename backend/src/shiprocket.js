@@ -136,7 +136,7 @@ async function getCourierRates({ deliveryPincode, weightKg = 0.5, cod = false })
   };
 }
 
-async function createShipment(order, items) {
+async function createShipment(order, items, opts = {}) {
   if (!isConfigured()) {
     // Safe Demo Mode so the shop owner can preview the workflow before adding Shiprocket API User keys
     const demoAwb = `SRDEMO${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
@@ -158,9 +158,11 @@ async function createShipment(order, items) {
   const cleanPhone = String(order.phone || '').replace(/\D/g, '').slice(-10) || '9999999999';
   const pincode = extractPincode(order.address);
   const nowDate = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  const totalQty = (items || []).reduce((s, it) => s + Number(it.quantity || 1), 0);
+  const weightKg = Math.max(0.5, Math.min(10, Number((totalQty * 0.5).toFixed(2))));
 
   const payload = {
-    order_id: order.order_code,
+    order_id: opts.orderCodeOverride || order.order_code,
     order_date: nowDate,
     pickup_location: pickupLocation,
     billing_customer_name: firstName,
@@ -170,7 +172,7 @@ async function createShipment(order, items) {
     billing_pincode: pincode,
     billing_state: 'Tamil Nadu',
     billing_country: 'India',
-    billing_email: order.email || 'customer@akmukilstudio.com',
+    billing_email: order.email || 'akdigitalstudio15@gmail.com',
     billing_phone: cleanPhone,
     shipping_is_billing: true,
     order_items: items.map((it) => ({
@@ -181,12 +183,11 @@ async function createShipment(order, items) {
     })),
     payment_method: order.payment_status === 'Paid' ? 'Prepaid' : 'COD',
     sub_total: Number(order.total_amount || 0),
-    // Keep volumetric weight (20*15*5 / 5000 = 0.30 kg) within the 0.5 kg slab
-    // so Shiprocket courier charges match the rate quoted at checkout.
+    // Keep volumetric weight within the same slab as checkout rate calculation
     length: 20,
     breadth: 15,
     height: 5,
-    weight: 0.5,
+    weight: weightKg,
   };
 
   const res = await fetch(`${BASE_URL}/orders/create/adhoc`, {
@@ -278,6 +279,9 @@ async function updateShipment(order, items = []) {
     const cleanPhone = String(order.phone || '').replace(/\D/g, '').slice(-10) || '9999999999';
     const pincode = extractPincode(order.address);
     const orderDate = new Date(order.created_at || Date.now()).toISOString().slice(0, 16).replace('T', ' ');
+    const effectiveItems = items.length ? items : order.items || [];
+    const totalQty = effectiveItems.reduce((s, it) => s + Number(it.quantity || 1), 0);
+    const weightKg = Math.max(0.5, Math.min(10, Number((totalQty * 0.5).toFixed(2))));
 
     const payload = {
       order_id: order.order_code,
@@ -293,7 +297,7 @@ async function updateShipment(order, items = []) {
       billing_email: order.email || 'akdigitalstudio15@gmail.com',
       billing_phone: cleanPhone,
       shipping_is_billing: true,
-      order_items: (items.length ? items : order.items || []).map((it) => ({
+      order_items: effectiveItems.map((it) => ({
         name: it.item_name,
         sku: `SKU-${it.product_id || it.id}`,
         units: Number(it.quantity || 1),
@@ -305,7 +309,7 @@ async function updateShipment(order, items = []) {
       length: 20,
       breadth: 15,
       height: 5,
-      weight: 0.5,
+      weight: weightKg,
     };
 
     const res = await fetch(`${BASE_URL}/orders/update/adhoc`, {

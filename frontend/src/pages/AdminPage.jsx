@@ -472,11 +472,13 @@ export default function AdminPage() {
                           onChange={async (e) => {
                             const nextStatus = e.target.value;
                             const res = await apiRequest(`/api/admin/orders/${o.id}`, { method: 'PATCH', body: { order_status: nextStatus } });
-                            const note = res.shiprocket?.cancelled
-                              ? ' & cancelled in Shiprocket'
-                              : res.shiprocket?.error
-                                ? ` (Shiprocket: ${res.shiprocket.error})`
-                                : '';
+                            const note = res.shiprocket?.recreated
+                              ? ' & recreated fresh in Shiprocket!'
+                              : res.shiprocket?.cancelled
+                                ? ' & cancelled in Shiprocket'
+                                : res.shiprocket?.error
+                                  ? ` (Shiprocket: ${res.shiprocket.error})`
+                                  : '';
                             notify(`Order status → ${nextStatus}${note}`);
                             load('orders');
                           }}
