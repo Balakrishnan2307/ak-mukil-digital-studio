@@ -173,7 +173,7 @@ async function seedDatabase() {
   };
 
   for (const [slug, items] of Object.entries(EXTRA_BY_CAT)) {
-    const catId = catMap[slug];
+    const catId = catMap[slug] || Object.entries(catMap).find(([k]) => k.includes(slug.split('-')[0]))?.[1];
     if (!catId) continue;
     const existingCount = await Product.countDocuments({ category: catId });
     if (existingCount < 6) {
