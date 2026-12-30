@@ -2142,3 +2142,17 @@ table.data-table th { background: #f8f5ef; color: var(--brand-deep); font-weight
     grid-template-columns: 1fr;
   }
 }
+
+/* Real Lorry & Real Courier Man Image Styling */
+.freight-real-man {
+  height: 58px;
+  width: auto;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.freight-real-lorry {
+  height: 82px;
+  width: auto;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
