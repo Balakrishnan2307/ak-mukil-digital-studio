@@ -24,6 +24,7 @@ function AnimatedRoutes() {
   useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
 
   return (
+    <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<PageTransition><HomePage /></PageTransition>} />
         <Route path="/shop" element={<PageTransition><ShopPage /></PageTransition>} />
@@ -37,6 +38,7 @@ function AnimatedRoutes() {
         <Route path="/admin" element={<PageTransition><AdminPage /></PageTransition>} />
         <Route path="*" element={<PageTransition><HomePage /></PageTransition>} />
       </Routes>
+    </AnimatePresence>
   );
 }
 

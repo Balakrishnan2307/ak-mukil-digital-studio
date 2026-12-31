@@ -1,8 +1,10 @@
-import React from 'react';
+﻿import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatINR } from '../lib/api';
+import { EASE_PREMIUM } from './MotionPrimitives';
 
 export default function CartDrawer() {
   const { cart, cartOpen, setCartOpen, updateCartQty, removeFromCart, cartSubtotal, settings } = useApp();
@@ -10,12 +12,16 @@ export default function CartDrawer() {
   const freeAbove = Number(settings.free_delivery_above || 999);
   const remain = Math.max(0, freeAbove - cartSubtotal);
 
-  if (!cartOpen) return null;
-
   return (
-        <div className="drawer-overlay" onClick={() => setCartOpen(false)}>
-          <aside
+    <AnimatePresence>
+      {cartOpen && (
+        <motion.div className="drawer-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setCartOpen(false)}>
+          <motion.aside
             className="cart-drawer"
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ duration: 0.34, ease: EASE_PREMIUM }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="drawer-head">
@@ -82,7 +88,9 @@ export default function CartDrawer() {
                 </button>
               </div>
             )}
-          </aside>
-        </div>
+          </motion.aside>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
